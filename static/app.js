@@ -384,6 +384,11 @@
       const LOCAL_STORAGE_KEY = 'laporan-pekerjaan-local-v1';
       const LOCAL_ACCOUNT_KEY = 'laporan-pekerjaan-account-v1';
       const LOCAL_SESSION_KEY = 'laporan-pekerjaan-session-v1';
+      const SUPABASE_URL = 'https://wygxvmxemzxhodwfhohk.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_KPRaZ8RTXM7Pfmn7_5AE6A_kJdId0l-';
+      const SUPABASE_READY = true;
+      let cloudSyncTimer = null;
+      let cloudSyncBusy = false;
       const LOCAL_USER = {
         id: 1,
         username: 'admin',
@@ -428,6 +433,7 @@
 
       function setLocalAccounts(accounts) {
         localStorage.setItem(LOCAL_ACCOUNT_KEY, JSON.stringify(accounts));
+        queueCloudSync();
       }
 
       function getLocalAccount() {
@@ -471,6 +477,86 @@
 
       function setLocalReports(reports) {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+        queueCloudSync();
+      }
+
+      function queueCloudSync() {
+        if (!SUPABASE_READY) return;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => syncCloudState(true).catch(() => {}), 800);
+      }
+
+      async function syncCloudState(push) {
+        if (!SUPABASE_READY || cloudSyncBusy) return;
+        cloudSyncBusy = true;
+        updateCloudSyncStatus(push ? 'Sinkronisasi ke cloud...' : 'Memuat sinkronisasi cloud...');
+        try {
+          const headers = {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json'
+          };
+          const url = `${SUPABASE_URL}/rest/v1/app_state?id=eq.main&select=payload,updated_at`;
+
+          if (push) {
+            const payload = {
+              reports: getLocalReports(),
+              accounts: getLocalAccounts()
+            };
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/app_state?on_conflict=id`, {
+              method: 'POST',
+              headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify({
+                id: 'main',
+                payload,
+                updated_at: new Date().toISOString()
+              })
+            });
+            if (!response.ok) {
+              if (response.status === 404) {
+                updateCloudSyncStatus('Cloud belum dikonfigurasi');
+                return false;
+              }
+              throw new Error(`Cloud sync gagal (${response.status}).`);
+            }
+            updateCloudSyncStatus('Sinkron cloud aktif');
+            return true;
+          }
+
+          const response = await fetch(url, { method: 'GET', headers });
+          if (!response.ok) {
+            if (response.status === 404) {
+              updateCloudSyncStatus('Cloud belum dikonfigurasi');
+              return false;
+            }
+            throw new Error(`Cloud sync gagal (${response.status}).`);
+          }
+          const rows = await response.json();
+          const payload = rows?.[0]?.payload;
+          if (!payload || typeof payload !== 'object') return false;
+          if (Array.isArray(payload.reports)) {
+            setLocalReportsPayload(payload.reports);
+          }
+          if (Array.isArray(payload.accounts)) {
+            localStorage.setItem(LOCAL_ACCOUNT_KEY, JSON.stringify(payload.accounts));
+          }
+          updateCloudSyncStatus('Sinkron cloud aktif');
+          return true;
+        } catch (error) {
+          updateCloudSyncStatus('Cloud belum terhubung');
+          return false;
+        } finally {
+          cloudSyncBusy = false;
+        }
+      }
+
+      function setLocalReportsPayload(reports) {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+      }
+
+      function updateCloudSyncStatus(message) {
+        const el = $('cloudSyncStatus');
+        if (el) el.textContent = message;
       }
 
       function deduplicateLocalReports(reports) {
@@ -2721,6 +2807,22 @@
          ========================================================= */
       function init() {
         updateHomeSummary();
+        syncCloudState(false).then(async (ok) => {
+          if (!ok) return;
+          updateHomeSummary();
+          if (state.user) {
+            await refreshReports();
+          }
+        }).catch(() => {});
+        setInterval(() => {
+          if (document.hidden) return;
+          syncCloudState(false).then((ok) => {
+            if (ok) {
+              updateHomeSummary();
+              if (!$('devPanel').classList.contains('hidden')) renderDevPanel();
+            }
+          }).catch(() => {});
+        }, 30000);
 
         // Navigasi
         $('btnBrandHome').addEventListener('click', () => navigateTo('home'));
