@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Pekerjaan</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --psb: #2563eb;
+      --psb-dark: #1d4ed8;
+      --psb-soft: #eff6ff;
+      --psb-border: #bfdbfe;
+
+      --mnt: #d97706;
+      --mnt-dark: #b45309;
+      --mnt-soft: #fffbeb;
+      --mnt-border: #fde68a;
+
+      --dist: #0d9488;
+      --dist-dark: #0f766e;
+      --dist-soft: #f0fdfa;
+      --dist-border: #99f6e4;
+
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       HEADER STICKY (5 IKON NAVIGASI)
+       ========================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      padding: 2px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a, #334155);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-text h1 {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .nav-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .nav-btn.active-home {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .nav-btn.active-psb {
+      background: var(--psb);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .nav-btn.active-mnt {
+      background: var(--mnt);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+    }
+
+    .nav-btn.active-dist {
+      background: var(--dist);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
+    }
+
+    .nav-btn.dev-lock {
+      background: #0f172a;
+      color: #f8fafc;
+      margin-left: 2px;
+    }
+
+    .nav-btn.dev-lock:hover {
+      background: #1e293b;
+    }
+
+    /* =========================================================
+       LAYOUT UTAMA
+       ========================================================= */
+    .main-container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    .launcher-intro {
+      text-align: center;
+      margin: 8px 0 24px;
+    }
+
+    .launcher-intro h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .launcher-intro p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .home-summary {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .home-summary strong {
+      color: var(--text);
+    }
+
+    .launcher-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .launcher-grid {
+        grid-template-columns: 1fr;
+      }
+      .brand-text span {
+        display: none;
+      }
+      .nav-btn {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    .launcher-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 18px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .launcher-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .launcher-card.psb:hover { border-color: var(--psb); }
+    .launcher-card.mnt:hover { border-color: var(--mnt); }
+    .launcher-card.dist:hover { border-color: var(--dist); }
+
+    .launcher-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .launcher-icon.psb { background: var(--psb-soft); color: var(--psb); border: 1px solid var(--psb-border); }
+    .launcher-icon.mnt { background: var(--mnt-soft); color: var(--mnt); border: 1px solid var(--mnt-border); }
+    .launcher-icon.dist { background: var(--dist-soft); color: var(--dist); border: 1px solid var(--dist-border); }
+
+    .launcher-card h3 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .launcher-card p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .launcher-cta {
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .launcher-cta.psb { color: var(--psb); }
+    .launcher-cta.mnt { color: var(--mnt); }
+    .launcher-cta.dist { color: var(--dist); }
+
+    /* =========================================================
+       KARTU FORMULIR VERTIKAL
+       ========================================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .form-topbar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .form-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .form-badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .form-badge-icon.psb { background: var(--psb-soft); color: var(--psb); border: 1px solid var(--psb-border); }
+    .form-badge-icon.mnt { background: var(--mnt-soft); color: var(--mnt); border: 1px solid var(--mnt-border); }
+    .form-badge-icon.dist { background: var(--dist-soft); color: var(--dist); border: 1px solid var(--dist-border); }
+
+    .form-topbar h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .form-topbar p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .form-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .edit-banner {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      color: #854d0e;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 13px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .field-row:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .field-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #334155;
+      text-transform: uppercase;
+    }
+
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .input,
+    .textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.94rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .input:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--psb);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .input-with-btn {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .input-with-btn .input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .gps-btn-group {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* GPS Status Inline Box */
+    .gps-status-box {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gps-status-box.is-loading {
+      background: var(--psb-soft);
+      border-color: var(--psb-border);
+      color: var(--psb-dark);
+    }
+
+    .gps-status-box.is-success {
+      background: var(--success-soft);
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .gps-status-box.is-warn {
+      background: var(--mnt-soft);
+      border-color: var(--mnt-border);
+      color: #92400e;
+    }
+
+    .gps-status-box.is-error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+
+    .gps-status-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gps-sample-note {
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    /* Quick Chips */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .chip:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    /* Custom Extra Fields */
+    .custom-section {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .custom-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .custom-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .custom-item {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      .custom-item {
+        grid-template-columns: 1fr;
+        background: #fff;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+    }
+
+    /* =========================================================
+       FOTO DOKUMENTASI WIDGET
+       ========================================================= */
+    .photo-section {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .photo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .photo-count-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text-secondary);
+    }
+
+    .photo-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .photo-dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px 14px;
+      text-align: center;
+      background: #fff;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      transition: all 0.16s ease;
+    }
+
+    .photo-dropzone.dragover {
+      border-color: var(--psb);
+      background: var(--psb-soft);
+      color: var(--psb-dark);
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .photo-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .photo-thumb-wrap {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: #e2e8f0;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-size-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.76);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .photo-meta {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .photo-filename {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-caption-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-family: inherit;
+    }
+
+    .photo-card-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .photo-card-btns .btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 0.72rem;
+    }
+
+    /* =========================================================
+       BUTTONS
+       ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 15px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: #0f172a; color: #fff; }
+    .btn-primary:hover { background: #1e293b; }
+
+    .btn-psb { background: var(--psb); color: #fff; }
+    .btn-psb:hover { background: var(--psb-dark); }
+
+    .btn-mnt { background: var(--mnt); color: #fff; }
+    .btn-mnt:hover { background: var(--mnt-dark); }
+
+    .btn-dist { background: var(--dist); color: #fff; }
+    .btn-dist:hover { background: var(--dist-dark); }
+
+    .btn-soft { background: #e2e8f0; color: var(--text); }
+    .btn-soft:hover { background: #cbd5e1; }
+
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover { background: var(--surface-soft); }
+
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .form-actions .btn-submit {
+      flex: 1;
+      min-width: 170px;
+      padding: 12px 18px;
+    }
+
+    /* =========================================================
+       PANEL DEVELOPER (LAYAR PENUH / OVERLAY)
+       ========================================================= */
+    .dev-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .dev-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .dev-title-wrap h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .storage-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+
+    .storage-bar {
+      width: 90px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .storage-fill {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .storage-fill.warn { background: #fbbf24; }
+    .storage-fill.danger { background: #f87171; }
+
+    .dev-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dev-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .dev-btn.danger { background: rgba(220, 38, 38, 0.25); border-color: rgba(248, 113, 113, 0.5); }
+
+    .dev-body {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .stat-card.psb strong { color: var(--psb); }
+    .stat-card.mnt strong { color: var(--mnt); }
+    .stat-card.dist strong { color: var(--dist); }
+
+    .dev-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .filter-pill.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .dev-search-group {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 460px;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      overflow: hidden;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .view-toggle button.active {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    /* Report Vertical Cards */
+    .report-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .report-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .report-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .badge-psb { background: var(--psb-soft); color: var(--psb); border-color: var(--psb-border); }
+    .badge-mnt { background: var(--mnt-soft); color: var(--mnt); border-color: var(--mnt-border); }
+    .badge-dist { background: var(--dist-soft); color: var(--dist); border-color: var(--dist-border); }
+    .badge-neutral { background: #f1f5f9; color: var(--text-secondary); border-color: var(--border); }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kv-row {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.87rem;
+    }
+
+    .kv-row:last-child { border-bottom: none; }
+
+    .kv-key {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .kv-val {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 560px) {
+      .kv-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+
+    .report-photos-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .report-photo-thumb {
+      width: 92px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .report-photo-thumb img {
+      width: 100%;
+      height: 68px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .report-photo-thumb span {
+      display: block;
+      font-size: 0.66rem;
+      padding: 3px 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-secondary);
+    }
+
+    /* Tables */
+    .subtable-block {
+      margin-bottom: 20px;
+    }
+
+    .subtable-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      min-width: 1050px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-soft);
+      font-weight: 800;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 18px;
+      background: #fff;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* =========================================================
+       MODALS & LIGHTBOX
+       ========================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-box.modal-lg {
+      max-width: 680px;
+    }
+
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-header h3 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--surface-soft);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(2, 6, 23, 0.94);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    .lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+    }
+
+    .lightbox-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lightbox-center img {
+      max-width: 100%;
+      max-height: 74vh;
+      border-radius: 10px;
+      object-fit: contain;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .lb-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.7);
+      color: #fff;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .lb-nav-btn.prev { left: 8px; }
+    .lb-nav-btn.next { right: 8px; }
+
+    .lightbox-bottom {
+      text-align: center;
+      padding-top: 10px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+
+    .lightbox-bottom small {
+      display: block;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .checks { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+    .checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .checks input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+    .form-section { font-size: 0.95rem; font-weight: 800; border-bottom: 2px solid var(--border-strong); padding-bottom: 4px; }
+
+    .loc-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      z-index: 200;
+      pointer-events: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+
+    /* Print Styles */
+    @media print {
+      .no-print,
+      .app-header,
+      .dev-topbar,
+      .dev-toolbar,
+      .stats-grid,
+      .report-card-actions {
+        display: none !important;
+      }
+      #printReports { display: block !important; }
+      #printReports.print-pages .print-report { page-break-after: always; break-after: page; }
+      #printReports.print-pages .print-report:last-child { page-break-after: auto; break-after: auto; }
+
+      body {
+        background: #fff !important;
+      }
+      .main-container { display: none !important; }
+      .dev-panel { display: none !important; }
+
+      .dev-panel {
+        position: static !important;
+        overflow: visible !important;
+        background: #fff !important;
+      }
+
+      .report-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+        margin-bottom: 14px;
+      }
+
+      .report-photo-thumb {
+        width: 150px !important;
+        break-inside: avoid;
+      }
+
+      .report-photo-thumb img {
+        height: 110px !important;
+      }
+    }
+    #printReports { display: none; }
+  </style>
+</head>
+<body>
+  <!-- =========================================================
+       HEADER STICKY (5 IKON NAVIGASI)
+       ========================================================= -->
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <button type="button" class="brand" id="btnBrandHome" title="Ke Beranda">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Laporan Pekerjaan</h1>
+          <span>Mode Lokal &bull; Tersimpan di Browser</span>
+        </div>
+      </button>
+
+      <nav class="nav-icons" aria-label="Navigasi Utama">
+        <!-- 1. Beranda -->
+        <button type="button" class="nav-btn active-home" id="navHome" title="Beranda" aria-label="Beranda">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </button>
+        <!-- 2. PSB / MIG / DISM -->
+        <button type="button" class="nav-btn" id="navPsb" title="PSB / MIG / DISM" aria-label="PSB / MIG / DISM">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+          </svg>
+        </button>
+        <!-- 3. Maintenance -->
+        <button type="button" class="nav-btn" id="navMnt" title="Maintenance" aria-label="Maintenance">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+        <!-- 4. Distribusi -->
+        <button type="button" class="nav-btn" id="navDist" title="Distribusi" aria-label="Distribusi">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+        </button>
+        <!-- 5. Akses Developer -->
+        <button type="button" class="nav-btn dev-lock" id="navDev" title="Arsip Laporan" aria-label="Arsip Laporan">
+          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </button>
+        <button type="button" class="nav-btn" id="navKpi" title="Dashboard KPI" aria-label="Dashboard KPI">
+          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9m5 10V5m5 14v-7m5 7V3M3 21h18" />
+          </svg>
+        </button>
+        <button type="button" class="nav-btn" id="navSettings" title="Pengaturan" aria-label="Pengaturan">
+          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V20h-2v-.48A1.7 1.7 0 0012.4 18a1.7 1.7 0 00-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 009.44 15a1.7 1.7 0 00-1.56-1.03H7.4v-2h.48A1.7 1.7 0 009.44 10a1.7 1.7 0 00-.34-1.88l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0012.4 6.04a1.7 1.7 0 001.03-1.56V4h2v.48A1.7 1.7 0 0016.44 6a1.7 1.7 0 001.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.56 1.03H21v2h-.48A1.7 1.7 0 0019.4 13z" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       KONTEN UTAMA
+       ========================================================= -->
+  <main class="main-container no-print">
+    <!-- BERANDA / LAUNCHER -->
+    <section id="viewHome">
+      <div class="launcher-intro">
+        <h2>Pilih Jenis Laporan</h2>
+        <p>Laporan dan foto tersimpan langsung di browser perangkat ini.</p>
+      </div>
+
+      <div id="modalSettings" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3 id="settingsTitle">Pengaturan</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCloseSettings">&times;</button>
+          </div>
+          <div class="modal-body" style="display:grid;gap:8px;">
+            <button type="button" class="btn btn-outline" id="btnSettingsUsers" data-admin>Akun Teknisi</button>
+            <button type="button" class="btn btn-outline" id="btnSettingsChangePass" data-admin>Ganti Sandi Admin</button>
+            <button type="button" class="btn btn-danger" id="btnSettingsLogout">Keluar</button>
+            <button type="button" class="btn btn-outline" id="btnSettingsCloseArchive">Tutup Arsip</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="launcher-grid" id="technicianLauncher">
+        <button type="button" class="launcher-card psb" id="cardOpenPsb">
+          <div class="launcher-icon psb" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+          </div>
+          <div>
+            <h3>PSB / MIG / DISM</h3>
+            <p>Instalasi baru, migrasi layanan, atau pencabutan perangkat pelanggan lengkap dengan redaman OPM &amp; SN ONT.</p>
+          </div>
+          <span class="launcher-cta psb">Buat Laporan &rarr;</span>
+        </button>
+
+        <button type="button" class="launcher-card mnt" id="cardOpenMnt">
+          <div class="launcher-icon mnt" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <h3>Maintenance</h3>
+            <p>Penanganan gangguan, preventive, ganti ONT, re-splicing, dan pengukuran redaman sebelum &amp; sesudah.</p>
+          </div>
+          <span class="launcher-cta mnt">Buat Laporan &rarr;</span>
+        </button>
+
+        <button type="button" class="launcher-card dist" id="cardOpenDist">
+          <div class="launcher-icon dist" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+          </div>
+          <div>
+            <h3>Distribusi</h3>
+            <p>Tarik kabel, pasang ODP/ODC, splicing closure, validasi/labeling, serta panjang kabel &amp; hasil OPM.</p>
+          </div>
+          <span class="launcher-cta dist">Buat Laporan &rarr;</span>
+        </button>
+      </div>
+
+      <div id="adminDashboardMenu" class="launcher-grid hidden" style="max-width:900px;margin:48px auto 20px;">
+        <button type="button" class="launcher-card psb" id="adminOpenArchive">
+          <div class="launcher-icon psb" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v13H3V7zm0-4h18v4H3V3zm6 8h6" />
+            </svg>
+          </div>
+          <div><h3>Arsip Laporan</h3><p>Buka, cari, ekspor, impor, dan cetak seluruh laporan.</p></div>
+          <span class="launcher-cta psb">Buka Arsip &rarr;</span>
+        </button>
+
+        <button type="button" class="launcher-card mnt" id="adminOpenKpi">
+          <div class="launcher-icon mnt" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V9m5 10V5m5 14v-7m5 7V3M3 21h18" />
+            </svg>
+          </div>
+          <div><h3>Dashboard KPI</h3><p>Evaluasi kinerja teknisi per bulan, tahun, atau seluruh periode.</p></div>
+          <span class="launcher-cta mnt">Buka KPI &rarr;</span>
+        </button>
+
+        <button type="button" class="launcher-card dist" id="adminOpenSettings">
+          <div class="launcher-icon dist" aria-hidden="true">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-1.42 1.42-.06-.06A1.7 1.7 0 0016.44 17a1.7 1.7 0 00-1.03 1.56V19h-2v-.44A1.7 1.7 0 0012.38 17a1.7 1.7 0 00-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 009.44 13a1.7 1.7 0 00-1.56-1.03H7.4v-2h.48A1.7 1.7 0 009.44 9a1.7 1.7 0 00-.34-1.88l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0012.38 6a1.7 1.7 0 001.03-1.56V4h2v.44A1.7 1.7 0 0016.44 6a1.7 1.7 0 001.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0019.4 9a1.7 1.7 0 001.56 1.03H21v2h-.48A1.7 1.7 0 0019.4 13z" />
+            </svg>
+          </div>
+          <div><h3>Pengaturan</h3><p>Kelola akun teknisi, sandi admin, dan sesi login.</p></div>
+          <span class="launcher-cta dist">Buka Pengaturan &rarr;</span>
+        </button>
+      </div>
+
+      <div class="home-summary" id="technicianHomeSummary">
+        <span>Laporan yang bisa Anda lihat: <strong id="homeTotalReports">0 laporan</strong> (<span id="homeTotalPhotos">0 foto</span>).</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnHomeOpenDev">Buka Arsip Laporan</button>
+      </div>
+    </section>
+
+    <!-- CONTAINER FORMULIR AKTIF -->
+    <section id="viewForm" class="hidden">
+      <div class="card">
+        <div class="form-topbar">
+          <div class="form-topbar-left">
+            <div id="formBadgeIcon" class="form-badge-icon psb" aria-hidden="true"></div>
+            <div>
+              <h2 id="formTitle">Form Laporan</h2>
+              <p id="formSubtitle">Lengkapi data pekerjaan di bawah ini.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btnBackHome">&larr; Beranda</button>
+        </div>
+
+        <form id="reportForm" class="form-body" novalidate>
+          <div id="editBanner" class="edit-banner hidden">
+            <span id="editBannerText">Sedang mengedit laporan.</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit">Batal Edit</button>
+          </div>
+
+          <!-- Fields Dinamis -->
+          <div id="dynamicFields" style="display:flex;flex-direction:column;gap:15px;"></div>
+
+          <!-- Widget GPS Bersama (Canggih & Ramah Preview) -->
+          <div class="field-row">
+            <label for="gpsInput" class="field-label">Koordinat GPS</label>
+            <div class="input-with-btn">
+              <input
+                type="text"
+                id="gpsInput"
+                class="input"
+                placeholder="Contoh: -6.597147, 106.806039 atau tempel link Google Maps"
+                autocomplete="off"
+              />
+              <div class="gps-btn-group">
+                <button type="button" class="btn btn-outline btn-sm" id="btnCaptureGps">Ambil GPS</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btnCheckMaps" title="Buka koordinat di Google Maps">Cek Maps</button>
+              </div>
+            </div>
+            <span class="field-hint">Bisa klik <strong>Ambil GPS</strong>, atau tempel (paste) koordinat / link Google Maps untuk dirapikan otomatis.</span>
+            <div id="gpsStatusBox" class="gps-status-box hidden" role="status" aria-live="polite"></div>
+          </div>
+
+          <!-- Kolom Tambahan Kustom -->
+          <div class="custom-section">
+            <div class="custom-header">
+              <div>
+                <span class="field-label">Kolom Tambahan Kustom</span>
+                <span class="custom-sub">Tambahkan pasangan Label &amp; Nilai sesuai kebutuhan lapangan.</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAddCustom">+ Tambah Kolom</button>
+            </div>
+            <div id="customFieldsList" class="custom-list"></div>
+          </div>
+
+          <!-- Foto Dokumentasi -->
+          <div class="photo-section">
+            <div class="photo-header">
+              <div>
+                <span class="field-label">Foto Dokumentasi</span>
+                <span class="custom-sub">Foto dikompres otomatis. Maksimal 10 foto per laporan.</span>
+              </div>
+              <span class="photo-count-badge" id="photoCountBadge">0 foto &bull; 0 KB</span>
+            </div>
+
+            <div class="photo-actions-row">
+              <button type="button" class="btn btn-outline btn-sm" id="btnPickPhoto">Pilih Foto</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnTakePhoto">Ambil Kamera</button>
+              <input type="file" id="inputPickPhoto" accept="image/*" multiple class="hidden" />
+              <input type="file" id="inputTakePhoto" accept="image/*" capture="environment" class="hidden" />
+            </div>
+
+            <div class="photo-dropzone" id="photoDropzone">
+              Tarik &amp; lepas foto ke sini, atau gunakan tombol <strong>Pilih Foto</strong> / <strong>Ambil Kamera</strong> di atas.
+            </div>
+
+            <div class="photo-grid" id="photoGrid"></div>
+          </div>
+
+          <!-- Muncul setelah laporan berhasil disimpan -->
+          <div id="savedBanner" class="edit-banner hidden" style="background:var(--success-soft);border-color:#bbf7d0;color:#166534;">
+            <span id="savedBannerText"></span>
+            <span class="loc-tools">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSavedPdf">Export PDF</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnSavedWa">Salin WA</button>
+            </span>
+          </div>
+
+          <label class="loc-tools" style="align-items:center;font-size:0.8rem;"><input type="checkbox" class="chk-pass" /> Sertakan password perangkat di WA/PDF</label>
+
+          <!-- Tombol Aksi -->
+          <div class="form-actions">
+            <button type="submit" class="btn btn-psb btn-submit" id="btnSubmitReport">Simpan Laporan</button>
+            <button type="button" class="btn btn-soft" id="btnCopyWa">Salin Format WA</button>
+            <button type="button" class="btn btn-outline" id="btnResetForm">Reset Form</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PANEL DEVELOPER (LAYAR PENUH / OVERLAY)
+       ========================================================= -->
+  <section id="devPanel" class="dev-panel hidden" aria-label="Panel Developer">
+    <div class="dev-topbar no-print">
+      <div class="dev-title-wrap">
+        <h2>Arsip Laporan</h2>
+        <div class="storage-wrap"><span id="whoami"></span></div>
+      </div>
+
+      <div class="dev-actions">
+        <button type="button" class="dev-btn" id="btnExportCsv" data-admin>Export Excel</button>
+        <button type="button" class="dev-btn" id="btnImportCsv" data-admin>Import Excel</button>
+        <input type="file" id="inputImportCsv" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+        <button type="button" class="dev-btn" id="btnPrintPdf">Cetak / PDF</button>
+        <button type="button" class="dev-btn" id="btnCloseDev">Tutup</button>
+      </div>
+    </div>
+
+    <div class="dev-body">
+      <div class="stats-grid no-print">
+        <div class="stat-card"><span>Total Laporan</span><strong id="statTotal">0</strong></div>
+        <div class="stat-card psb"><span>PSB / MIG / DISM</span><strong id="statPsb">0</strong></div>
+        <div class="stat-card mnt"><span>Maintenance</span><strong id="statMnt">0</strong></div>
+        <div class="stat-card dist"><span>Distribusi</span><strong id="statDist">0</strong></div>
+        <div class="stat-card"><span>Total Foto</span><strong id="statPhotos">0</strong></div>
+      </div>
+
+      <div class="dev-toolbar no-print">
+        <div id="bulkDeleteControls" class="loc-tools hidden" style="align-items:center;gap:8px;">
+          <label style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            <input type="checkbox" id="selectAllReports" />
+            Pilih Semua
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelected">Hapus Terpilih (0)</button>
+        </div>
+        <div class="filter-pills" id="devFilterPills">
+          <button type="button" class="filter-pill active" data-filter="all">Semua</button>
+          <button type="button" class="filter-pill" data-filter="psb">PSB/MIG/DISM</button>
+          <button type="button" class="filter-pill" data-filter="mnt">Maintenance</button>
+          <button type="button" class="filter-pill" data-filter="dist">Distribusi</button>
+        </div>
+
+        <div class="dev-search-group">
+          <input type="search" id="devSearch" class="input" placeholder="Cari teknisi, pelanggan, tiket, ODP, catatan..." />
+        </div>
+
+        <div class="view-toggle">
+          <button type="button" id="btnViewCards" class="active">Kartu</button>
+          <button type="button" id="btnViewTable">Tabel</button>
+        </div>
+      </div>
+
+      <label class="loc-tools" style="align-items:center;font-size:0.8rem;"><input type="checkbox" class="chk-pass" /> Sertakan password perangkat di WA/PDF</label>
+      <div id="devContent"></div>
+    </div>
+  </section>
+
+  <div id="printReports"></div>
+
+  <div id="modalLogin" class="modal-overlay no-print" style="z-index:150;background:#0f172a;" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header"><h3>Masuk</h3></div>
+      <form id="formLogin" method="post">
+        <div class="modal-body">
+          <label class="field-label" for="loginUser">Username</label>
+          <input id="loginUser" class="input" autocomplete="username" autocapitalize="none" required />
+          <label class="field-label" for="loginPass">Kata Sandi</label>
+          <input id="loginPass" type="password" class="input" autocomplete="current-password" required />
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-primary">Masuk</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalPass" class="modal-overlay hidden no-print" style="z-index:160;" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header"><h3>Ganti Kata Sandi</h3><button type="button" class="btn btn-outline btn-sm" id="btnClosePass">&times;</button></div>
+      <form id="formPass" method="post">
+        <div class="modal-body">
+          <label class="field-label" for="oldPass">Kata sandi lama / sementara</label>
+          <input id="oldPass" type="password" class="input" autocomplete="current-password" required />
+          <label class="field-label" for="newPass">Kata sandi baru (min. 10 karakter)</label>
+          <input id="newPass" type="password" class="input" autocomplete="new-password" minlength="10" required />
+          <label class="field-label" for="newPass2">Ulangi kata sandi baru</label>
+          <input id="newPass2" type="password" class="input" autocomplete="new-password" minlength="10" required />
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-primary">Simpan</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalUsers" class="modal-overlay hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header"><h3>Akun Teknisi</h3><button type="button" class="btn btn-outline btn-sm" id="btnCloseUsers">&times;</button></div>
+      <div class="modal-body">
+        <form id="formUser" method="post" class="loc-tools">
+          <input id="newUsername" class="input" placeholder="username" autocapitalize="none" required />
+          <input id="newName" class="input" placeholder="Nama teknisi" required />
+          <input id="newUserPassword" type="password" class="input" placeholder="Password akun (kosongkan untuk acak)" minlength="6" />
+          <select id="newUserDashboard" class="input" aria-label="Dashboard akun">
+            <option value="psb">Dashboard PSB / MIG / DISM</option>
+            <option value="mnt">Dashboard Maintenance</option>
+            <option value="dist">Dashboard Distribusi</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">Tambah Akun</button>
+        </form>
+        <p id="userSecret" class="edit-banner hidden" style="user-select:all;"></p>
+        <div id="userList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalPrint" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="printTitle">Cetak / PDF</h3><button type="button" class="btn btn-outline btn-sm" id="btnClosePrint">&times;</button></div>
+      <div class="modal-body">
+        <p style="font-size:0.9rem;color:var(--text-secondary);">Pilih format cetak. Pada dialog printer, pilih "Microsoft Print to PDF" atau "Save as PDF" untuk membuat file PDF.</p>
+        <div style="display:grid;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btnPrintPerPage">1 laporan = 1 lembar</button>
+          <button type="button" class="btn btn-outline" id="btnPrintOneFile">Gabungkan menjadi 1 file PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalPdfPreview" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="pdfPreviewTitle">
+    <div class="modal-box" style="width:min(1100px,95vw);height:min(860px,92vh);max-width:none;">
+      <div class="modal-header">
+        <h3 id="pdfPreviewTitle">Preview PDF</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClosePdfPreview">&times;</button>
+      </div>
+      <div class="modal-body" style="height:calc(100% - 120px);padding:12px;overflow:auto;background:#eef2f7;">
+        <div id="pdfPreviewContent" style="width:210mm;max-width:100%;min-height:297mm;margin:0 auto;background:#fff;color:#111;padding:18mm;box-shadow:0 4px 18px rgba(15,23,42,.18);box-sizing:border-box;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnClosePdfPreviewFooter">Kembali</button>
+        <button type="button" class="btn btn-primary" id="btnDownloadPdfPreview">Download PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalKpi" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="kpiTitle">
+    <div class="modal-box modal-lg" style="width:min(1100px,95vw);max-width:none;">
+      <div class="modal-header">
+        <h3 id="kpiTitle">Dashboard KPI Teknisi</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseKpi">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <select id="kpiPeriodType" class="input" style="width:auto;">
+            <option value="month">Per Bulan</option>
+            <option value="year">Per Tahun</option>
+            <option value="all">Semua Periode</option>
+          </select>
+          <input id="kpiPeriod" type="month" class="input" style="width:auto;" />
+          <select id="kpiTechnicianCategory" class="input" style="width:auto;">
+            <option value="all">Grafik Teknisi: Semua Pekerjaan</option>
+            <option value="psb">Grafik Teknisi: PSB</option>
+            <option value="mnt">Grafik Teknisi: Maintenance</option>
+            <option value="dist">Grafik Teknisi: Distribusi</option>
+          </select>
+        </div>
+        <div id="kpiContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL KONFIRMASI KUSTOM
+       ========================================================= -->
+  <div id="modalConfirm" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Konfirmasi</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseConfirm">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size:0.9rem;color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnConfirmCancel">Batal</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmOk">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LIGHTBOX FOTO
+       ========================================================= -->
+  <div id="lightbox" class="lightbox hidden no-print" role="dialog" aria-modal="true" aria-label="Pratinjau Foto">
+    <div class="lightbox-top">
+      <span id="lbCounter" style="font-size:0.84rem;font-weight:700;">1 / 1</span>
+      <button type="button" class="dev-btn" id="btnCloseLightbox">Tutup (Esc)</button>
+    </div>
+    <div class="lightbox-center">
+      <button type="button" class="lb-nav-btn prev" id="btnLbPrev" aria-label="Sebelumnya">&lsaquo;</button>
+      <img id="lbImage" src="" alt="Pratinjau Foto" />
+      <button type="button" class="lb-nav-btn next" id="btnLbNext" aria-label="Berikutnya">&rsaquo;</button>
+    </div>
+    <div class="lightbox-bottom">
+      <div id="lbCaption"></div>
+      <small id="lbMeta"></small>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST
+       ========================================================= -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
