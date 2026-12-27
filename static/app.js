@@ -7,27 +7,32 @@
         psb: {
           key: 'psb',
           label: 'PSB / MIG / DISM',
-          subtitle: 'Instalasi baru, migrasi layanan, atau pencabutan perangkat pelanggan.',
+          subtitle: 'Form laporan pemasangan baru.',
           btnClass: 'btn-psb',
           badgeClass: 'badge-psb',
           iconSvg: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>',
           fields: [
-            { name: 'jenisPekerjaan', label: 'Jenis Pekerjaan', type: 'text', chips: ['PSB', 'MIG', 'DISM'], required: true, value: 'PSB' },
-            { name: 'teknisi', label: 'Nama Teknisi', type: 'text', required: true, placeholder: 'Contoh: Ali, Cahyadi' },
+            { name: 'teknisi', section: 'Data Teknisi', label: 'Nama Teknisi', type: 'text', required: true, placeholder: 'Nama teknisi' },
             { name: 'tanggal', label: 'Tanggal Pemasangan', type: 'date', required: true },
-            { name: 'jamMulai', label: 'Jam Mulai', type: 'time' },
-            { name: 'jamSelesai', label: 'Jam Selesai', type: 'time' },
-            { name: 'namaPelanggan', label: 'Nama Pelanggan', type: 'text', required: true, placeholder: 'Nama lengkap pelanggan' },
+            { name: 'jamMulai', label: 'Jam Mulai', type: 'time', plain: true },
+            { name: 'jamSelesai', label: 'Jam Selesai', type: 'time', plain: true },
+            { name: 'namaPelanggan', section: 'Data Pelanggan', label: 'Nama Pelanggan', type: 'text', required: true, placeholder: 'Nama lengkap pelanggan' },
             { name: 'idPelanggan', label: 'ID Pelanggan', type: 'text', placeholder: 'Nomor ID pelanggan' },
-            { name: 'odp', label: 'Nama ODP', type: 'text', placeholder: 'Nama ODP' },
-            { name: 'username', label: 'Username', type: 'text', placeholder: 'Username perangkat' },
+            { name: 'alamat', label: 'Alamat / Lokasi', type: 'textarea', placeholder: 'Ketik alamat atau tempel sharelok' },
+            { name: 'paketBerlangganan', label: 'Paket Berlangganan', type: 'text', placeholder: 'Contoh: Upto 30 Mbps' },
+            { name: 'popTerkait', label: 'POP Terkait', type: 'text', placeholder: 'Nama POP' },
+            { name: 'odp', label: 'ODP', type: 'text', placeholder: 'Nama ODP' },
+            { name: 'panjangTarikanKabel', section: 'Detail Instalasi', label: 'Panjang Tarikan Kabel FO', type: 'text', placeholder: 'Contoh: 70 m' },
+            { name: 'jenisKabel', label: 'Jenis Kabel', type: 'text', placeholder: 'Contoh: Fiber optic' },
+            { name: 'jalurInstalasi', label: 'Jalur Instalasi', type: 'textarea', placeholder: 'Keterangan jalur instalasi' },
+            { name: 'redamanOdp', section: 'Redaman / Sinyal TX/RX', label: 'Redaman ODP', type: 'text', placeholder: 'Contoh: -20,80' },
+            { name: 'redamanRouter', label: 'Redaman di Router', type: 'text', placeholder: 'Contoh: -20,48' },
+            { name: 'perangkat', section: 'Perangkat yang Dipasang', label: 'Perangkat yang Dipasang', type: 'checks', otherCheckbox: true, options: ['ONT / Router', 'Adaptor', 'Kabel FO', 'Pigtail', 'Fast Connector'] },
+            { name: 'username', section: 'Hasil Pekerjaan', label: 'User Management', type: 'text', placeholder: 'Username perangkat' },
             { name: 'password', label: 'Password', type: 'text', placeholder: 'Password perangkat' },
-            { name: 'alamat', label: 'Alamat Pemasangan', type: 'textarea', placeholder: 'Ketik alamat, atau tempel sharelok dari WhatsApp / Google Maps' },
-            { name: 'perangkat', label: 'Perangkat yang Dipasang', type: 'textarea', placeholder: 'Contoh: HUAWEI HG8245H5' },
-            { name: 'redaman', label: 'Sinyal/Redaman tx/rx', type: 'text', placeholder: 'Nilai tx dan rx' },
-            { name: 'status', label: 'Status Pemasangan', type: 'text', chips: ['Selesai', 'Pending', 'Kendala', 'Batal'], required: true, placeholder: 'Pilih status pemasangan' },
-            { name: 'speedtest', label: 'Hasil Speedtest', type: 'text', placeholder: 'Contoh: 9,14 - 9,12' },
-            { name: 'catatan', label: 'Catatan Tambahan', type: 'textarea', placeholder: 'Catatan tambahan' }
+            { name: 'speedtestDownload', label: 'Speedtest Download (Mbps)', type: 'text', placeholder: 'Contoh: 29,02' },
+            { name: 'speedtestUpload', label: 'Speedtest Upload (Mbps)', type: 'text', placeholder: 'Contoh: 29,58' },
+            { name: 'statusPemasangan', section: 'Status Pemasangan', label: 'Status Pemasangan', type: 'checks', single: true, noOther: true, options: ['Aktif / Normal', 'Belum Aktif', 'Monitoring'] }
           ]
         },
         mnt: {
@@ -145,36 +150,108 @@
         return raw;
       }
 
+      function reportFieldRaw(report, field) {
+        const data = report?.data || {};
+        const current = data[field.name];
+        if (current !== undefined && current !== '') return current;
+        if (report?.category !== 'psb') return current || '';
+        if (field.name === 'redamanOdp') return data.redaman || '';
+        if (field.name === 'paketBerlangganan') {
+          return (report.customFields || []).find((item) => item.label === 'Paket')?.value || '';
+        }
+        if (field.name === 'statusPemasangan') {
+          return ({
+            Selesai: 'Aktif / Normal',
+            Pending: 'Belum Aktif',
+            Monitoring: 'Monitoring'
+          })[data.status] || data.status || '';
+        }
+        return '';
+      }
+
       function formatWhatsAppPsb(report) {
         const fields = FORMS.psb.fields;
-        const v = (name) => fieldValue(fields.find((f) => f.name === name), report.data?.[name] || '');
+        const field = (name) => fields.find((item) => item.name === name);
+        const v = (name, fallback = '') => {
+          const raw = report.data?.[name] || fallback;
+          const definition = field(name);
+          return definition ? fieldValue(definition, raw) : String(raw || '');
+        };
+        const checklist = (name) => {
+          const definition = field(name);
+          const picked = String(report.data?.[name] || '').split('\n').filter(Boolean);
+          const extra = picked
+            .filter((item) => item.startsWith('Lainnya: '))
+            .map((item) => item.slice(9));
+          const unknown = picked.filter((item) =>
+            !definition.options.includes(item) && item !== 'Lainnya' && !item.startsWith('Lainnya: ')
+          );
+          const lines = definition.options.map((option) =>
+            `[${picked.includes(option) ? '✅' : ' '}] ${option}`
+          );
+          const other = [...extra, ...unknown].join(', ');
+          const otherSelected = other || picked.includes('Lainnya');
+          lines.push(`[${otherSelected ? '✅' : ' '}] Lainnya:${other ? ` ${other}` : ''}`);
+          return lines;
+        };
+        const status = report.data?.statusPemasangan || ({
+          Selesai: 'Aktif / Normal',
+          Pending: 'Belum Aktif',
+          Monitoring: 'Monitoring'
+        })[report.data?.status] || '';
+        const statusLines = field('statusPemasangan').options.map((option) =>
+          `[${status === option ? '✅' : ' '}] ${option}`
+        );
+        const password = v('password');
+        const title = psbReportTitle(report);
         const lines = [
-          `LAPORAN PEKERJAAN ${v('jenisPekerjaan') || 'PSB'}`,
+          title,
           '',
           `Nama Teknisi: ${v('teknisi')}`,
-          `Tanggal Pemasang: ${v('tanggal')}`,
+          `Tanggal Pemasangan: ${v('tanggal')}`,
           `Jam Mulai: ${v('jamMulai')}`,
           `Jam Selesai: ${v('jamSelesai')}`,
           `Nama Pelanggan: ${v('namaPelanggan')}`,
-          `ID Pelanggan : ${v('idPelanggan')}`,
-          `Nama ODP: ${v('odp')}`,
-          `Username : ${v('username')}`,
-          `Password : ${state.showPassword || !v('password') ? v('password') : '(disembunyikan)'}`,
-          '----------------------------------',
-          `Alamat Pemasangan: ${v('alamat')}`,
-          `Perangkat yang Dipasang: ${v('perangkat')}`,
+          `ID Pelanggan: ${v('idPelanggan')}`,
+          `Alamat / Lokasi: ${v('alamat')}`,
+          `Paket Berlangganan: ${v('paketBerlangganan', (report.customFields || []).find((item) => item.label === 'Paket')?.value)}`,
+          `POP Terkait: ${v('popTerkait')}`,
+          `ODP: ${v('odp')}`,
           '',
-          `Sinyal/Redaman tx/rx : ${v('redaman')}`,
+          'DETAIL INSTALASI',
+          `Panjang Tarikan Kabel FO: ${v('panjangTarikanKabel')}`,
+          `Jenis Kabel: ${v('jenisKabel')}`,
+          `Jalur Instalasi: ${v('jalurInstalasi')}`,
           '',
-          `Status Pemasangan: ${v('status')}`,
-          `Dengan hasil speedtest ${v('speedtest')}`,
+          'REDAMAN / SINYAL TX/RX',
+          `Redaman ODP: ${v('redamanOdp', report.data?.redaman)}`,
+          `Redaman di Router: ${v('redamanRouter')}`,
           '',
-          `Catatan tambahan : ${v('catatan')}`
+          'PERANGKAT YANG DIPASANG',
+          ...checklist('perangkat'),
+          '',
+          'HASIL PEKERJAAN',
+          `User Management: ${v('username')}`,
+          `Password: ${state.showPassword || !password ? password : '(disembunyikan)'}`,
+          `Download: ${v('speedtestDownload')}`,
+          `Upload: ${v('speedtestUpload')}`,
+          ...(!report.data?.speedtestDownload && !report.data?.speedtestUpload && report.data?.speedtest
+            ? [`Hasil Speedtest (data lama): ${report.data.speedtest}`] : []),
+          '',
+          'STATUS PEMASANGAN',
+          ...statusLines
         ];
         const p = parseCoordsFromText(report.gps);
         if (p && !/https?:\/\//.test(v('alamat'))) lines.push(`Lokasi: https://www.google.com/maps?q=${p.lat},${p.lng}`);
         (report.customFields || []).forEach((c) => lines.push(`${c.label || 'Info'}: ${c.value || '-'}`));
         return lines.join('\n');
+      }
+
+      function psbReportTitle(report) {
+        const workType = String(report.data?.jenisPekerjaan || '').toUpperCase();
+        return ['MIG', 'DISM'].includes(workType)
+          ? `LAPORAN PEKERJAAN ${workType}`
+          : 'LAPORAN PEMASANGAN BARU';
       }
 
       function formatWhatsAppMnt(report) {
@@ -228,16 +305,38 @@
         const store = document.createElement('textarea');
         store.id = `f_${f.name}`;
         store.className = 'hidden';
-        store.value = value;
-        const picked = value.split('\n');
+        store.value = String(value ?? '');
+        const picked = store.value.split('\n').filter(Boolean);
         const other = document.createElement('input');
         other.type = 'text';
         other.className = 'input';
         other.placeholder = 'Lainnya (tulis di sini)';
-        other.value = (picked.find((x) => x.startsWith('Lainnya: ')) || '').slice(9);
+        const otherValues = picked
+          .filter((item) => item.startsWith('Lainnya: '))
+          .map((item) => item.slice(9));
+        const unrecognized = picked.filter((item) =>
+          !f.options.includes(item) && item !== 'Lainnya' && !item.startsWith('Lainnya: ')
+        );
+        other.value = [...otherValues, ...unrecognized].join(', ');
+        let otherCheck = null;
+        let otherCheckLabel = null;
+        if (f.otherCheckbox) {
+          otherCheckLabel = document.createElement('label');
+          otherCheck = document.createElement('input');
+          otherCheck.type = 'checkbox';
+          otherCheck.dataset.otherOption = 'true';
+          otherCheck.checked = picked.includes('Lainnya') || otherValues.length > 0 || unrecognized.length > 0;
+          otherCheckLabel.append(otherCheck, 'Lainnya');
+        }
         const sync = () => {
-          const list = [...box.querySelectorAll('input[type="checkbox"]:checked')].map((c) => c.value);
-          if (other.value.trim()) list.push(`Lainnya: ${other.value.trim()}`);
+          const list = [...box.querySelectorAll('input[type="checkbox"]:checked')]
+            .filter((checkbox) => checkbox !== otherCheck)
+            .map((checkbox) => checkbox.value);
+          if (f.otherCheckbox) {
+            if (otherCheck.checked) list.push(other.value.trim() ? `Lainnya: ${other.value.trim()}` : 'Lainnya');
+          } else if (other.value.trim()) {
+            list.push(`Lainnya: ${other.value.trim()}`);
+          }
           store.value = list.join('\n');
         };
         f.options.forEach((opt) => {
@@ -255,7 +354,17 @@
           label.append(check, opt);
           box.appendChild(label);
         });
-        other.addEventListener('input', sync);
+        if (otherCheckLabel) box.appendChild(otherCheckLabel);
+        other.addEventListener('input', () => {
+          if (f.otherCheckbox && other.value.trim()) otherCheck.checked = true;
+          sync();
+        });
+        if (otherCheck) {
+          otherCheck.addEventListener('change', () => {
+            if (!otherCheck.checked) other.value = '';
+            sync();
+          });
+        }
         if (!f.noOther) box.append(other);
         box.append(store);
         return box;
@@ -1328,7 +1437,7 @@
 
         $('formBadgeIcon').className = `form-badge-icon ${category}`;
         $('formBadgeIcon').innerHTML = meta.iconSvg;
-        $('formTitle').textContent = `Form ${meta.label}`;
+        $('formTitle').textContent = category === 'psb' ? 'Laporan Pemasangan Baru' : `Form ${meta.label}`;
         $('formSubtitle').textContent = meta.subtitle;
 
         const submitBtn = $('btnSubmitReport');
@@ -1368,7 +1477,8 @@
 
           const fallback = f.type === 'datetime' ? nowLocalDateTime()
             : f.type === 'date' ? nowLocalDateTime().slice(0, 10) : (f.value || '');
-          const val = data[f.name] !== undefined ? data[f.name] : fallback;
+          const previousValue = reportFieldRaw(existingReport, f);
+          const val = previousValue !== '' ? previousValue : fallback;
 
           if (f.type === 'checks') {
             row.appendChild(buildChecks(f, val));
@@ -1631,9 +1741,13 @@
             const row = $(`f_${f.name}`)?.closest('.field-row');
             const box = row?.querySelector('.checks');
             if (box) {
-              const selected = [...box.querySelectorAll('input[type="checkbox"]:checked')].map((check) => check.value);
+              const otherCheck = box.querySelector('input[type="checkbox"][data-other-option="true"]');
+              const selected = [...box.querySelectorAll('input[type="checkbox"]:checked')]
+                .filter((check) => check !== otherCheck)
+                .map((check) => check.value);
               const other = box.querySelector('input[type="text"]');
-              if (other && other.value.trim()) selected.push(`Lainnya: ${other.value.trim()}`);
+              if (otherCheck?.checked) selected.push(other?.value.trim() ? `Lainnya: ${other.value.trim()}` : 'Lainnya');
+              else if (other && other.value.trim()) selected.push(`Lainnya: ${other.value.trim()}`);
               data[f.name] = selected.join('\n');
             } else {
               data[f.name] = $(`f_${f.name}`)?.value.trim() || '';
@@ -1643,12 +1757,15 @@
           const el = $(`f_${f.name}`);
           data[f.name] = el ? el.value.trim() : '';
         });
+        const previousData = state.editingId
+          ? state.reports.find((report) => report.id === state.editingId)?.data || {}
+          : {};
         const customFields = state.customFields
           .map((c) => ({ label: (c.label || '').trim(), value: (c.value || '').trim() }))
           .filter((c) => c.label || c.value);
         return {
           category: cat,
-          data,
+          data: { ...previousData, ...data },
           gps: $('gpsInput').value.trim(),
           customFields,
           photos: state.photos.map((p) => ({ ...p }))
@@ -1801,7 +1918,7 @@
             const kv = document.createElement('div');
             kv.className = 'kv-list';
             meta.fields.forEach((f) => {
-              const raw = r.data?.[f.name] || '';
+              const raw = reportFieldRaw(r, f);
               if (!raw) return;
               const row = document.createElement('div');
               row.className = 'kv-row';
@@ -1862,7 +1979,7 @@
               tr.innerHTML = `${state.user?.role === 'admin' ? `<td class="no-print"><input type="checkbox" class="report-select-checkbox" data-report-id="${escapeHtml(r.id)}" ${state.selectedReportIds.has(r.id) ? 'checked' : ''} aria-label="Pilih laporan ${escapeHtml(r.id)}" /></td>` : ''}` +
                 `<td><strong>${escapeHtml(getReportDisplayLabel(r))}</strong></td>` +
                 meta.fields.map((f) => {
-                  const raw = r.data?.[f.name] || '-';
+                  const raw = reportFieldRaw(r, f) || '-';
                   return `<td>${escapeHtml(fieldValue(f, raw))}</td>`;
                 }).join('') +
                 `<td>${escapeHtml(r.gps || '-')}</td><td>${(r.photos || []).length} foto</td>`;
@@ -2295,6 +2412,10 @@
                 const packet = String(get(ciPacket) ?? '').trim();
                 const odp = String(get(ciOdp) ?? '').trim();
                 const attenuation = String(get(ciAttenuation) ?? '').trim();
+                const rawStatus = String(get(ciStatus) ?? '').trim();
+                const statusPemasangan = /belum|pending/i.test(rawStatus) ? 'Belum Aktif'
+                  : /aktif|normal|selesai/i.test(rawStatus) ? 'Aktif / Normal'
+                  : /monitor/i.test(rawStatus) ? 'Monitoring' : '';
                 data = {
                   jenisPekerjaan: normalizedType,
                   teknisi: technician,
@@ -2303,11 +2424,11 @@
                   jamSelesai,
                   namaPelanggan: customer,
                   alamat: address,
+                  paketBerlangganan: packet,
                   odp,
-                  redaman: attenuation,
-                  status: 'Selesai'
+                  redamanOdp: attenuation,
+                  statusPemasangan
                 };
-                if (packet) customFields.push({ label: 'Paket', value: packet });
               } else if (category === 'dist') {
                 const cause = String(get(ciCause) ?? '').trim();
                 const link = String(get(ciLink) ?? '').trim();
@@ -2437,10 +2558,11 @@
           const block = document.createElement('article');
           block.className = 'print-report';
           block.style.cssText = 'font-family:Arial,sans-serif;color:#111;padding:18px 24px;';
-          let html = `<h1 style="font-size:18px;margin:0 0 8px;">${escapeHtml(meta.label)} - ${escapeHtml(report.id)}</h1>`;
+          const title = report.category === 'psb' ? psbReportTitle(report) : meta.label;
+          let html = `<h1 style="font-size:18px;margin:0 0 8px;">${escapeHtml(title)} - ${escapeHtml(report.id)}</h1>`;
           html += `<p style="margin:0 0 12px;">Dibuat: ${escapeHtml(formatDateTimeDisplay(report.createdAt))}${report.owner ? ` | Pemilik: ${escapeHtml(report.owner)}` : ''}</p>`;
           meta.fields.forEach((field) => {
-            const value = report.data?.[field.name];
+            const value = reportFieldRaw(report, field);
             if (value) html += `<p style="margin:4px 0;"><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(fieldValue(field, value))}</p>`;
           });
           if (report.gps) html += `<p style="margin:4px 0;"><strong>Koordinat GPS:</strong> ${escapeHtml(report.gps)}</p>`;
@@ -2530,7 +2652,7 @@
 
         newPage();
         y -= 16;
-        write(pdfClean(report.category === 'psb' ? `LAPORAN PEKERJAAN ${report.data?.jenisPekerjaan || 'PSB'}` : report.category === 'dist' ? 'LAPORAN JALUR DISTRIBUSI - BESTARI NETWORK' : `LAPORAN ${meta.label.toUpperCase()}`), M, y, 16, true);
+        write(pdfClean(report.category === 'psb' ? psbReportTitle(report) : report.category === 'dist' ? 'LAPORAN JALUR DISTRIBUSI - BESTARI NETWORK' : `LAPORAN ${meta.label.toUpperCase()}`), M, y, 16, true);
         y -= 16;
         write(pdfClean(`ID: ${report.id}  |  Dibuat: ${formatDateTimeDisplay(report.createdAt)}`), M, y, 9, false);
         y -= 8;
@@ -2558,7 +2680,7 @@
         };
 
         meta.fields.forEach((f) => {
-          const raw = report.data?.[f.name];
+          const raw = reportFieldRaw(report, f);
           if (raw) row(f.label, f.name === 'password' && !state.showPassword ? '(disembunyikan)' : fieldValue(f, raw));
         });
         if (report.gps) {
