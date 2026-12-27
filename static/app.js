@@ -2996,7 +2996,7 @@
         $('navDev').addEventListener('click', openArchive);
         $('btnHomeOpenDev').addEventListener('click', openArchive);
         const openSettings = () => {
-          if (state.user?.role !== 'admin') return;
+          if (!state.user) return;
           $('modalKpi').classList.add('hidden');
           $('modalSettings').classList.remove('hidden');
         };
