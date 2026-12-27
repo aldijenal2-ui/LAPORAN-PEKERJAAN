@@ -382,91 +382,15 @@
       }
 
       const LOCAL_STORAGE_KEY = 'laporan-pekerjaan-local-v1';
+      const LOCAL_REPORT_BACKUP_KEY = 'laporan-pekerjaan-pre-cloud-backup-v1';
       const LOCAL_ACCOUNT_KEY = 'laporan-pekerjaan-account-v1';
       const LOCAL_SESSION_KEY = 'laporan-pekerjaan-session-v1';
+      const AUTH_SESSION_KEY = 'laporan-supabase-session-v1';
       const SUPABASE_URL = 'https://wygxvmxemzxhodwfhohk.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_KPRaZ8RTXM7Pfmn7_5AE6A_kJdId0l-';
-      const SUPABASE_READY = true;
-      let cloudSyncTimer = null;
-      let cloudSyncBusy = false;
-      const LOCAL_USER = {
-        id: 1,
-        username: 'admin',
-        name: 'Pengguna Lokal',
-        role: 'admin',
-        active: true,
-        mustChange: false
-      };
-
-      function getLocalAccounts() {
-        try {
-          const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNT_KEY));
-          if (Array.isArray(accounts) && accounts.length) {
-            let changed = false;
-            accounts.forEach((account) => {
-              if (account.role !== 'admin' && !account.dashboard) {
-                account.dashboard = 'psb';
-                changed = true;
-              }
-              if (account.mustChange) {
-                account.mustChange = false;
-                changed = true;
-              }
-            });
-            if (changed) setLocalAccounts(accounts);
-            return accounts;
-          }
-        } catch {}
-        const defaultAccounts = [{
-          id: 1,
-          username: 'admin',
-          password: 'admin123',
-          name: 'Pengguna Lokal',
-          role: 'admin',
-          active: true,
-          dashboard: 'all',
-          mustChange: false
-        }];
-        localStorage.setItem(LOCAL_ACCOUNT_KEY, JSON.stringify(defaultAccounts));
-        return defaultAccounts;
-      }
-
-      function setLocalAccounts(accounts) {
-        localStorage.setItem(LOCAL_ACCOUNT_KEY, JSON.stringify(accounts));
-        queueCloudSync();
-      }
-
-      function getLocalAccount() {
-        const accounts = getLocalAccounts();
-        try {
-          const session = JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY));
-          if (session && session.username) {
-            return accounts.find((account) => account.username === session.username && account.active) || null;
-          }
-        } catch {}
-        return null;
-      }
-
-      function publicAccount(account) {
-        return {
-          id: account.id,
-          username: account.username,
-          name: account.name,
-          role: account.role,
-          active: account.active,
-          dashboard: account.dashboard || (account.role === 'admin' ? 'all' : 'psb'),
-          mustChange: !!account.mustChange
-        };
-      }
-
-      function generateLocalPassword() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-        let password = '';
-        for (let i = 0; i < 12; i++) password += chars[Math.floor(Math.random() * chars.length)];
-        return password;
-      }
 
       function getLocalReports() {
+        if (state.user) return state.reports;
         try {
           const data = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
           return Array.isArray(data) ? data : [];
@@ -475,83 +399,227 @@
         }
       }
 
-      function setLocalReports(reports) {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
-        queueCloudSync();
-      }
-
-      function queueCloudSync() {
-        if (!SUPABASE_READY) return;
-        clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = setTimeout(() => syncCloudState(true).catch(() => {}), 800);
-      }
-
-      async function syncCloudState(push) {
-        if (!SUPABASE_READY || cloudSyncBusy) return;
-        cloudSyncBusy = true;
-        updateCloudSyncStatus(push ? 'Sinkronisasi ke cloud...' : 'Memuat sinkronisasi cloud...');
+      function readAuthSession() {
         try {
-          const headers = {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json'
-          };
-          const url = `${SUPABASE_URL}/rest/v1/app_state?id=eq.main&select=payload,updated_at`;
-
-          if (push) {
-            const payload = {
-              reports: getLocalReports(),
-              accounts: getLocalAccounts()
-            };
-            const response = await fetch(`${SUPABASE_URL}/rest/v1/app_state?on_conflict=id`, {
-              method: 'POST',
-              headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
-              body: JSON.stringify({
-                id: 'main',
-                payload,
-                updated_at: new Date().toISOString()
-              })
-            });
-            if (!response.ok) {
-              if (response.status === 404) {
-                updateCloudSyncStatus('Cloud belum dikonfigurasi');
-                return false;
-              }
-              throw new Error(`Cloud sync gagal (${response.status}).`);
-            }
-            updateCloudSyncStatus('Sinkron cloud aktif');
-            return true;
-          }
-
-          const response = await fetch(url, { method: 'GET', headers });
-          if (!response.ok) {
-            if (response.status === 404) {
-              updateCloudSyncStatus('Cloud belum dikonfigurasi');
-              return false;
-            }
-            throw new Error(`Cloud sync gagal (${response.status}).`);
-          }
-          const rows = await response.json();
-          const payload = rows?.[0]?.payload;
-          if (!payload || typeof payload !== 'object') return false;
-          if (Array.isArray(payload.reports)) {
-            setLocalReportsPayload(payload.reports);
-          }
-          if (Array.isArray(payload.accounts)) {
-            localStorage.setItem(LOCAL_ACCOUNT_KEY, JSON.stringify(payload.accounts));
-          }
-          updateCloudSyncStatus('Sinkron cloud aktif');
-          return true;
-        } catch (error) {
-          updateCloudSyncStatus('Cloud belum terhubung');
-          return false;
-        } finally {
-          cloudSyncBusy = false;
+          const session = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null');
+          return session && session.access_token && session.refresh_token ? session : null;
+        } catch {
+          return null;
         }
       }
 
-      function setLocalReportsPayload(reports) {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+      function saveAuthSession(session) {
+        const saved = {
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+          expires_at: session.expires_at || Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600)
+        };
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(saved));
+        return saved;
+      }
+
+      function clearAuthSession() {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      }
+
+      function clearLegacyLocalCredentials() {
+        localStorage.removeItem(LOCAL_ACCOUNT_KEY);
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+      }
+
+      function supabaseErrorMessage(data, fallback) {
+        return data?.msg || data?.message || data?.error_description || data?.error || fallback;
+      }
+
+      async function refreshAuthSession(session) {
+        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: session.refresh_token })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.access_token || !data.refresh_token) {
+          clearAuthSession();
+          return null;
+        }
+        return saveAuthSession(data);
+      }
+
+      async function getValidAuthSession() {
+        const session = readAuthSession();
+        if (!session) return null;
+        if (Number(session.expires_at) > Math.floor(Date.now() / 1000) + 60) return session;
+        return refreshAuthSession(session);
+      }
+
+      async function authRequest(path, options = {}, session = null) {
+        const headers = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+        const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+          ...options,
+          headers,
+          body: options.body === undefined ? undefined : JSON.stringify(options.body)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(supabaseErrorMessage(data, `Autentikasi gagal (${response.status}).`));
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      }
+
+      async function cloudRequest(path, options = {}) {
+        let session = await getValidAuthSession();
+        if (!session) throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+        const send = async (activeSession) => {
+          const headers = {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${activeSession.access_token}`,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          };
+          return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+            ...options,
+            headers,
+            body: options.body === undefined ? undefined : JSON.stringify(options.body)
+          });
+        };
+        let response = await send(session);
+        if (response.status === 401) {
+          session = await refreshAuthSession(session);
+          if (session) response = await send(session);
+        }
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(supabaseErrorMessage(data, `Permintaan cloud gagal (${response.status}).`));
+        return data;
+      }
+
+      async function cloudProfile(session) {
+        const response = await fetch(
+          `${SUPABASE_URL}/rest/v1/user_profiles?select=user_id,username,name,role,dashboard,active&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${session.access_token}`
+            }
+          }
+        );
+        const rows = await response.json().catch(() => []);
+        if (!response.ok) {
+          const error = new Error(supabaseErrorMessage(rows, `Profil gagal dimuat (${response.status}).`));
+          error.status = response.status;
+          throw error;
+        }
+        const profile = rows[0];
+        if (!profile || !profile.active) {
+          const error = new Error('Akun belum diaktifkan oleh admin.');
+          error.status = 403;
+          throw error;
+        }
+        return {
+          id: profile.user_id,
+          username: profile.username,
+          name: profile.name,
+          role: profile.role,
+          dashboard: profile.dashboard,
+          active: profile.active,
+          mustChange: false
+        };
+      }
+
+      async function supabaseLogin(username, password) {
+        const normalized = String(username || '').trim().toLowerCase();
+        if (!/^[a-z0-9._-]{3,30}$/.test(normalized)) throw new Error('Username atau kata sandi salah.');
+        const session = await authRequest('token?grant_type=password', {
+          method: 'POST',
+          body: { email: `${normalized}@auth.laporan.invalid`, password }
+        });
+        const saved = saveAuthSession(session);
+        try {
+          const user = await cloudProfile({ ...saved, user: session.user });
+          clearLegacyLocalCredentials();
+          await migrateLegacyLocalReports(user);
+          return user;
+        } catch (error) {
+          clearAuthSession();
+          throw error;
+        }
+      }
+
+      async function syncCloudState() {
+        const session = await getValidAuthSession();
+        if (!session) {
+          updateCloudSyncStatus('Masuk untuk sinkronisasi');
+          return false;
+        }
+        try {
+          const current = await authRequest('user', { method: 'GET' }, session);
+          const user = await cloudProfile({ ...session, user: current });
+          await migrateLegacyLocalReports(user);
+          clearLegacyLocalCredentials();
+          if (!state.user || state.user.id !== user.id) applyUser(user);
+          else await refreshReports();
+          updateCloudSyncStatus('Sinkron cloud aktif');
+          return true;
+        } catch (error) {
+          if (error.status === 401 || error.status === 403) clearAuthSession();
+          updateCloudSyncStatus('Cloud belum terhubung');
+          throw error;
+        }
+      }
+
+      async function migrateLegacyLocalReports(user) {
+        const marker = `laporan-cloud-migrated-v1:${user.id}`;
+        if (localStorage.getItem(marker)) return;
+        let legacyReports = [];
+        try {
+          let backup = localStorage.getItem(LOCAL_REPORT_BACKUP_KEY);
+          if (backup === null) {
+            backup = localStorage.getItem(LOCAL_STORAGE_KEY) || '[]';
+            localStorage.setItem(LOCAL_REPORT_BACKUP_KEY, backup);
+          }
+          const parsed = JSON.parse(backup);
+          if (Array.isArray(parsed)) legacyReports = parsed;
+        } catch {
+          throw new Error('Data laporan lokal lama tidak dapat dibaca; migrasi dihentikan.');
+        }
+        const allowed = legacyReports.filter((report) =>
+          ['psb', 'mnt', 'dist'].includes(report.category) &&
+          (user.role === 'admin' || report.category === user.dashboard)
+        );
+        const rows = allowed.map((report) => {
+          const id = report.id || generateId();
+          const now = new Date().toISOString();
+          const saved = {
+            ...report,
+            id,
+            createdAt: report.createdAt || now,
+            updatedAt: report.updatedAt || now,
+            owner: report.owner || user.name
+          };
+          return { id, category: saved.category, report: saved };
+        });
+        for (let offset = 0; offset < rows.length; offset += 5) {
+          await cloudRequest('reports?on_conflict=id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+            body: rows.slice(offset, offset + 5)
+          });
+        }
+        localStorage.setItem(marker, 'done');
+        if (user.role === 'admin') {
+          localStorage.removeItem(LOCAL_REPORT_BACKUP_KEY);
+        } else {
+          const pendingReports = legacyReports.filter((report) =>
+            ['psb', 'mnt', 'dist'].includes(report.category) && report.category !== user.dashboard
+          );
+          if (pendingReports.length) {
+            localStorage.setItem(LOCAL_REPORT_BACKUP_KEY, JSON.stringify(pendingReports));
+          } else {
+            localStorage.removeItem(LOCAL_REPORT_BACKUP_KEY);
+          }
+        }
       }
 
       function updateCloudSyncStatus(message) {
@@ -573,170 +641,147 @@
         });
       }
 
-      async function api(method, url, body) {
+      async function manageCloudUsers(body) {
+        const session = await getValidAuthSession();
+        if (!session) throw new Error('Silakan masuk kembali.');
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/manage-users`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(supabaseErrorMessage(data, `Pengelolaan akun gagal (${response.status}).`));
+        return data;
+      }
+
+      async function secureCloudApi(method, url, body) {
         if (url === 'me') {
-          const account = getLocalAccount();
-          if (!account) {
-            const err = new Error('Silakan masuk.');
-            err.status = 401;
-            throw err;
+          const session = await getValidAuthSession();
+          if (!session) {
+            const error = new Error('Silakan masuk.');
+            error.status = 401;
+            throw error;
           }
-          return publicAccount(account);
+          try {
+            const authUser = await authRequest('user', { method: 'GET' }, session);
+            const user = await cloudProfile({ ...session, user: authUser });
+            clearLegacyLocalCredentials();
+            await migrateLegacyLocalReports(user);
+            return user;
+          } catch (error) {
+            if (error.status === 401 || error.status === 403) clearAuthSession();
+            throw error;
+          }
         }
         if (url === 'login') {
-          const username = String(body.username || '').trim().toLowerCase();
-          const account = getLocalAccounts().find((item) =>
-            item.username.toLowerCase() === username && item.active
-          );
-          if (!account || body.password !== account.password) {
-            throw new Error('Username atau kata sandi salah.');
-          }
-          localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify({ username: account.username }));
-          return publicAccount(account);
+          return supabaseLogin(body.username, body.password);
         }
         if (url === 'logout') {
-          localStorage.removeItem(LOCAL_SESSION_KEY);
+          const session = await getValidAuthSession();
+          if (session) {
+            try { await authRequest('logout', { method: 'POST' }, session); } finally { clearAuthSession(); }
+          } else {
+            clearAuthSession();
+          }
           return {};
         }
         if (url === 'password') {
-          if (!body.old || !body.new) throw new Error('Data kata sandi tidak valid.');
-          const account = getLocalAccount();
-          if (!account || body.old !== account.password) throw new Error('Kata sandi lama salah.');
-          if (body.new.length < 10) throw new Error('Kata sandi baru minimal 10 karakter.');
-          if (body.new === body.old) throw new Error('Kata sandi baru harus berbeda.');
-          const accounts = getLocalAccounts();
-          const index = accounts.findIndex((item) => item.id === account.id);
-          if (index < 0) throw new Error('Akun tidak ditemukan.');
-          accounts[index].password = body.new;
-          accounts[index].mustChange = false;
-          setLocalAccounts(accounts);
+          if (state.user?.role !== 'admin') throw new Error('Hanya admin yang dapat mengganti sandi.');
+          if (!body.old || !body.new || body.new.length < 10 || body.new === body.old) {
+            throw new Error('Sandi baru minimal 10 karakter dan harus berbeda.');
+          }
+          const renewedUser = await supabaseLogin(state.user.username, body.old);
+          if (renewedUser.id !== state.user.id) throw new Error('Akun tidak cocok.');
+          const session = await getValidAuthSession();
+          await authRequest('user', { method: 'PUT', body: { password: body.new } }, session);
           return {};
         }
-        if (url === 'users') {
-          if (method === 'GET') return getLocalAccounts().map(publicAccount);
-          if (method === 'POST') {
-            const username = String(body.username || '').trim().toLowerCase();
-            const name = String(body.name || '').trim();
-            if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
-              throw new Error('Username 3-30 karakter: huruf, angka, titik, strip.');
-            }
-            if (!name) throw new Error('Nama wajib diisi.');
-            const accounts = getLocalAccounts();
-            if (accounts.some((account) => account.username.toLowerCase() === username)) {
-              throw new Error('Username sudah dipakai.');
-            }
-            const customPassword = String(body.password || '').trim();
-            if (customPassword && customPassword.length < 6) {
-              throw new Error('Password minimal 6 karakter.');
-            }
-            const dashboard = ['psb', 'mnt', 'dist'].includes(body.dashboard) ? body.dashboard : 'psb';
-            const tempPassword = customPassword || generateLocalPassword();
-            const account = {
-              id: Math.max(0, ...accounts.map((item) => item.id)) + 1,
-              username,
-              name,
-              role: 'teknisi',
-              dashboard,
-              password: tempPassword,
-              active: true,
-              mustChange: false
-            };
-            accounts.push(account);
-            setLocalAccounts(accounts);
-            return { username, password: tempPassword };
-          }
+        if (url === 'users' && method === 'GET') return manageCloudUsers({ action: 'list' });
+        if (url === 'users' && method === 'POST') {
+          return manageCloudUsers({
+            action: 'create',
+            username: body.username,
+            name: body.name,
+            password: body.password,
+            dashboard: body.dashboard
+          });
         }
-        if (url.startsWith('users/')) {
-          const id = Number(url.slice('users/'.length));
-          const accounts = getLocalAccounts();
-          const index = accounts.findIndex((account) => account.id === id);
-          if (index < 0 || accounts[index].role === 'admin') throw new Error('Akun tidak ditemukan.');
-          if (method === 'PUT') {
-            if (body.action === 'reset') {
-            const customPassword = String(body.password || '').trim();
-            if (customPassword && customPassword.length < 6) {
-              throw new Error('Password minimal 6 karakter.');
-            }
-            const password = customPassword || generateLocalPassword();
-              accounts[index].password = password;
-            accounts[index].mustChange = false;
-              accounts[index].failed = 0;
-              setLocalAccounts(accounts);
-              return { username: accounts[index].username, password };
-            }
-            if (body.action === 'dashboard' && ['psb', 'mnt', 'dist'].includes(body.dashboard)) {
-              accounts[index].dashboard = body.dashboard;
-              setLocalAccounts(accounts);
-              return { username: accounts[index].username };
-            }
-            if (body.action === 'enable' || body.action === 'disable') {
-              accounts[index].active = body.action === 'enable';
-              setLocalAccounts(accounts);
-              return { username: accounts[index].username };
-            }
-          }
+        if (url.startsWith('users/') && method === 'PUT') {
+          return manageCloudUsers({ ...body, id: decodeURIComponent(url.slice('users/'.length)) });
         }
-        if (url === 'reports') {
-          if (method === 'GET') {
-            const account = getLocalAccount();
-            const reports = getLocalReports();
-            if (account?.role === 'admin' || !account?.dashboard || account.dashboard === 'all') {
-              return reports.slice(0, 1000);
-            }
-            return reports.filter((report) => report.category === account.dashboard).slice(0, 1000);
-          }
-          if (method === 'POST') {
-            const now = new Date().toISOString();
-            const saved = {
-              ...body,
-              id: generateId(),
-              createdAt: now,
-              updatedAt: now,
-              owner: getLocalAccount()?.name || LOCAL_USER.name
-            };
-            const reports = getLocalReports();
-            reports.unshift(saved);
-            setLocalReports(reports);
-            return saved;
-          }
+        if (url === 'reports' && method === 'GET') {
+          const rows = await cloudRequest('reports?select=report&order=created_at.desc&limit=1000');
+          const reports = rows.map((row) => row.report).filter((report) => report && typeof report === 'object');
+          state.reports = reports;
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+          return reports;
+        }
+        if (url === 'reports' && method === 'POST') {
+          const now = new Date().toISOString();
+          const saved = {
+            ...body,
+            id: body.id || generateId(),
+            createdAt: body.createdAt || now,
+            updatedAt: now,
+            owner: state.user?.name || 'Pengguna'
+          };
+          await cloudRequest('reports', {
+            method: 'POST',
+            headers: { Prefer: 'return=minimal' },
+            body: { id: saved.id, category: saved.category, report: saved }
+          });
+          return saved;
+        }
+        if (url === 'reports/batch' && method === 'POST') {
+          const reports = Array.isArray(body.reports) ? body.reports : [];
+          if (!reports.length) return [];
+          const rows = reports.map((report) => {
+            const id = report.id || generateId();
+            const saved = { ...report, id, owner: state.user?.name || 'Pengguna' };
+            return { id, category: saved.category, report: saved };
+          });
+          await cloudRequest('reports?on_conflict=id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: rows
+          });
+          return rows.map((row) => row.report);
         }
         if (url.startsWith('reports/')) {
           const id = decodeURIComponent(url.slice('reports/'.length));
-          const reports = getLocalReports();
+          const filter = `id=eq.${encodeURIComponent(id)}`;
           if (method === 'DELETE') {
-            setLocalReports(reports.filter((report) => report.id !== id));
+            await cloudRequest(`reports?${filter}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
             return {};
           }
           if (method === 'PUT') {
-            const index = reports.findIndex((report) => report.id === id);
-            if (index < 0) throw new Error('Laporan tidak ditemukan.');
+            const rows = await cloudRequest(`reports?select=report&${filter}&limit=1`);
+            if (!rows.length) throw new Error('Laporan tidak ditemukan atau akses ditolak.');
+            const now = new Date().toISOString();
             const saved = {
               ...body,
               id,
-              createdAt: reports[index].createdAt || new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              owner: getLocalAccount()?.name || LOCAL_USER.name
+              createdAt: rows[0].report.createdAt || now,
+              updatedAt: now,
+              owner: state.user?.name || 'Pengguna'
             };
-            reports[index] = saved;
-            setLocalReports(reports);
+            await cloudRequest(`reports?${filter}`, {
+              method: 'PATCH',
+              headers: { Prefer: 'return=minimal' },
+              body: { category: saved.category, report: saved, updated_at: now }
+            });
             return saved;
           }
         }
+        throw new Error('Permintaan tidak didukung.');
+      }
 
-        let res;
-        try {
-          res = await fetch('/api/' + url, {
-            method,
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'laporan' },
-            body: body ? JSON.stringify(body) : undefined
-          });
-        } catch {
-          throw new Error('Server tidak bisa dihubungi. Isian Anda belum tersimpan.');
-        }
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401 && url !== 'login') $('modalLogin').classList.remove('hidden');
-        if (!res.ok) throw new Error(data.error || 'Gagal menghubungi server.');
-        return data;
+      async function api(method, url, body) {
+        return secureCloudApi(method, url, body || {});
       }
 
       const report_error = (err) => showToast(err.message, 'error', 4500);
@@ -770,9 +815,7 @@
           'Hapus Semua',
           async () => {
             try {
-              let reports = getLocalReports();
-              reports = reports.filter((report) => !ids.includes(report.id));
-              setLocalReports(reports);
+            await Promise.all(ids.map((id) => api('DELETE', 'reports/' + encodeURIComponent(id))));
               state.selectedReportIds.clear();
               await refreshReports();
               updateBulkDeleteControls();
@@ -914,8 +957,8 @@
                 let password = '';
                 if (action === 'reset') {
                   password = window.prompt('Masukkan password baru teknisi (kosongkan untuk password acak):', '') || '';
-                  if (password && password.length < 6) {
-                    showToast('Password minimal 6 karakter.', 'error');
+                  if (password && password.length < 10) {
+                    showToast('Password minimal 10 karakter.', 'error');
                     return;
                   }
                 }
@@ -2015,6 +2058,7 @@
           const rows = parseCsv(text.replace(/^\uFEFF/, '')).slice(1);
           let added = 0;
           const existing = getLocalReports();
+          const existingIds = new Set(existing.map((report) => report.id));
           const existingKeys = new Set(existing.map((report) => {
             const sheet = (report.customFields || []).find((item) => item.label === 'Sheet')?.value || '';
             const excelNo = (report.customFields || []).find((item) => item.label === 'Nomor Excel')?.value || '';
@@ -2050,7 +2094,7 @@
               id: generateId(),
               createdAt: now,
               updatedAt: now,
-              owner: getLocalAccount()?.name || LOCAL_USER.name
+              owner: state.user?.name || 'Pengguna'
             });
             added++;
             if (added % 100 === 0) {
@@ -2058,7 +2102,8 @@
               await new Promise((resolve) => setTimeout(resolve, 0));
             }
           }
-          setLocalReports(deduplicateLocalReports(existing));
+          const newReports = deduplicateLocalReports(existing).filter((report) => !existingIds.has(report.id));
+          if (newReports.length) await api('POST', 'reports/batch', { reports: newReports });
           await refreshReports();
           showToast(`${added} laporan Excel berhasil diimpor.`, added ? 'success' : 'error', 4500);
         } catch (err) {
@@ -2153,6 +2198,7 @@
           let added = 0;
           let skipped = 0;
           const existing = getLocalReports();
+          const originalReports = new Map(existing.map((report) => [report.id, JSON.stringify(report)]));
           const existingKeys = new Set(existing.map((report) => {
             const sheet = (report.customFields || []).find((item) => item.label === 'Sheet')?.value || '';
             const excelNo = (report.customFields || []).find((item) => item.label === 'Nomor Excel')?.value || '';
@@ -2344,7 +2390,7 @@
                   customFields,
                   photos: old.photos || [],
                   updatedAt: now,
-                  owner: getLocalAccount()?.name || old.owner || LOCAL_USER.name
+                  owner: state.user?.name || old.owner || 'Pengguna'
                 };
               } else {
                 existingKeys.add(importKey);
@@ -2357,7 +2403,7 @@
                   id: generateId(),
                   createdAt: now,
                   updatedAt: now,
-                  owner: getLocalAccount()?.name || LOCAL_USER.name
+                  owner: state.user?.name || 'Pengguna'
                 });
               }
               added++;
@@ -2368,7 +2414,8 @@
             }
           }
 
-          setLocalReports(existing);
+          const changedReports = existing.filter((report) => originalReports.get(report.id) !== JSON.stringify(report));
+          if (changedReports.length) await api('POST', 'reports/batch', { reports: changedReports });
           await refreshReports();
           showToast(`${added} laporan Excel berhasil diimpor${skipped ? `, ${skipped} baris dilewati` : ''}.`, added ? 'success' : 'error', 4500);
         } catch (err) {
@@ -2807,13 +2854,6 @@
          ========================================================= */
       function init() {
         updateHomeSummary();
-        syncCloudState(false).then(async (ok) => {
-          if (!ok) return;
-          updateHomeSummary();
-          if (state.user) {
-            await refreshReports();
-          }
-        }).catch(() => {});
         setInterval(() => {
           if (document.hidden) return;
           syncCloudState(false).then((ok) => {
@@ -2821,7 +2861,7 @@
               updateHomeSummary();
               if (!$('devPanel').classList.contains('hidden')) renderDevPanel();
             }
-          }).catch(() => {});
+          }).catch((error) => updateCloudSyncStatus(error.message));
         }, 30000);
 
         // Navigasi
@@ -3014,8 +3054,10 @@
           state.showPassword = box.checked;
           document.querySelectorAll('.chk-pass').forEach((other) => { other.checked = box.checked; });
         }));
-        api('GET', 'me').then(applyUser).catch(() => {
+        api('GET', 'me').then(applyUser).catch((error) => {
           $('modalLogin').classList.remove('hidden');
+          if (error.status === 401) updateCloudSyncStatus('Masuk untuk sinkronisasi');
+          else report_error(error);
         });
 
         // Developer panel controls
