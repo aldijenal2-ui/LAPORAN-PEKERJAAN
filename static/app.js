@@ -2802,8 +2802,7 @@
         });
         html += '</table>';
         if ((report.photos || []).length) {
-          html += '<style>@media print{.foto-halaman{border-top:0!important;margin-top:0!important;padding-top:0!important}}</style>';
-          html += '<div class="foto-halaman" style="break-before:page;border-top:16px solid #eef2f7;margin-top:28px;padding-top:18px;">';
+          html += '<div class="foto-halaman" style="break-before:page;">';
           html += `<h3 style="margin:0 0 12px;font-size:15px;">Foto Dokumentasi (${report.photos.length} foto)</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">`;
           report.photos.forEach((photo) => {
             html += `<div style="break-inside:avoid;"><img src="${escapeHtml(photo.dataUrl)}" style="width:100%;max-height:180px;object-fit:contain;border:1px solid #ddd;border-radius:6px;" /><div style="font-size:12px;margin-top:4px;">${escapeHtml(photo.caption || photo.name || 'Foto')}</div></div>`;
@@ -2811,6 +2810,19 @@
           html += '</div></div>';
         }
         return html;
+      }
+
+      // Preview ditampilkan sebagai lembar kertas terpisah: laporan, lalu dokumentasi
+      function splitPreviewPages() {
+        const box = $('pdfPreviewContent');
+        const photos = box.querySelector('.foto-halaman');
+        const first = document.createElement('div');
+        first.append(...[...box.childNodes].filter((node) => node !== photos));
+        box.prepend(first);
+        Object.assign(box.style, { background: 'transparent', boxShadow: 'none', padding: '0', minHeight: '0', flexShrink: '0' });
+        [first, photos].filter(Boolean).forEach((page) => {
+          Object.assign(page.style, { background: '#fff', padding: '18mm', minHeight: '297mm', marginBottom: '20px', boxShadow: '0 4px 18px rgba(15,23,42,.18)' });
+        });
       }
 
       // Tunggu logo dan foto selesai dimuat sebelum dialog cetak muncul
@@ -3307,6 +3319,7 @@
           state.pdfPreviewUrl = url;
           state.pdfPreviewName = `Laporan-${report.category.toUpperCase()}-${getReportDisplayLabel(report).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kerja'}-${report.id}.pdf`;
           $('pdfPreviewContent').innerHTML = reportHtml(report);
+          splitPreviewPages();
           $('modalPdfPreview').classList.remove('hidden');
         } catch (err) {
           console.error(err);
