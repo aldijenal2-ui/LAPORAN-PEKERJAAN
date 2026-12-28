@@ -67,6 +67,10 @@
     .hidden {
       display: none !important;
     }
+    /* Akun admin: sembunyikan ikon CCTV di header */
+    body:has(#adminDashboardMenu:not(.hidden)) #navCctv {
+      display: none !important;
+    }
 
     /* =========================================================
        HEADER STICKY (5 IKON NAVIGASI)
@@ -1586,7 +1590,7 @@
           <span class="launcher-cta dist">Buka Pengaturan &rarr;</span>
         </button>
 
-        <button type="button" class="launcher-card cctv" id="adminOpenCctv">
+        <button type="button" class="launcher-card cctv hidden" id="adminOpenCctv">
           <div class="launcher-icon cctv" aria-hidden="true">
             <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l5-3v10l-5-3M4 6h9a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z" /></svg>
           </div>
