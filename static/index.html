@@ -67,6 +67,7 @@
     .hidden {
       display: none !important;
     }
+
     /* Akun admin: sembunyikan ikon CCTV di header */
     body:has(#adminDashboardMenu:not(.hidden)) #navCctv {
       display: none !important;
@@ -1409,6 +1410,37 @@
       #printReports.bast { display: block !important; }
     }
     #printReports { display: none; }
+
+    /* ===== Tema profesional Bestari (hanya tampilan layar) ===== */
+    @media screen {
+      :root { --bg: #f4f6fa; --navy: #0b1f4d; --blue: #1450e0; --orange: #f97316; }
+      .app-header { border-bottom: 0; box-shadow: 0 1px 12px rgba(11,31,77,.08); }
+      .app-header::before { content: ""; display: block; height: 3px; background: linear-gradient(90deg, var(--blue), var(--orange)); }
+      .header-inner { max-width: 1080px; padding: 12px 20px; }
+      .brand-logo { height: 36px; width: auto; display: block; }
+      .brand-text { border-left: 1px solid var(--border); padding-left: 12px; }
+      .brand-text h1 { color: var(--navy); }
+      .nav-btn.active-home, .nav-btn.dev-lock { background: var(--navy); color: #fff; }
+      .main-container { max-width: 1080px; padding-top: 32px; }
+      #viewForm { max-width: 780px; margin: 0 auto; }
+      .launcher-intro h2 { color: var(--navy); font-size: 1.7rem; }
+      .launcher-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 300px)); justify-content: center; gap: 20px; }
+      #adminDashboardMenu { margin: 24px auto !important; max-width: 1000px !important; }
+      .launcher-card { position: relative; overflow: hidden; padding: 26px 22px; min-height: 220px; box-shadow: 0 4px 16px rgba(11,31,77,.06); }
+      .launcher-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--orange)); }
+      .launcher-card:hover { box-shadow: 0 14px 32px rgba(11,31,77,.13); }
+      .home-summary { max-width: 620px; margin: 28px auto 0; }
+      .card, .stat-card, .report-card { box-shadow: 0 4px 16px rgba(11,31,77,.06); }
+      .btn-primary { background: var(--navy); }
+      .btn-primary:hover { background: #16307a; }
+      .dev-topbar { background: var(--navy); border-bottom: 3px solid var(--orange); }
+      .filter-pill.active, .view-toggle button.active { background: var(--navy); border-color: var(--navy); }
+      #modalLogin { background: linear-gradient(135deg, #081736, #12337f) !important; }
+      #modalLogin .modal-box { max-width: 380px; }
+      #modalLogin .modal-header { flex-direction: column; padding: 26px 18px 16px; }
+      #modalLogin .modal-footer button { width: 100%; padding: 12px; }
+      .login-logo { width: 190px; display: block; }
+    }
   </style>
 </head>
 <body>
@@ -1418,11 +1450,7 @@
   <header class="app-header no-print">
     <div class="header-inner">
       <button type="button" class="brand" id="btnBrandHome" title="Ke Beranda">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-          </svg>
-        </div>
+        <img class="brand-logo" src="logo.png" alt="Bestari Network" />
         <div class="brand-text">
           <h1>Laporan Pekerjaan</h1>
           <span id="cloudSyncStatus">Menghubungkan ke penyimpanan cloud...</span>
@@ -1555,6 +1583,16 @@
             <p>Instalasi dan konfigurasi CCTV, uji fungsi, serta berita acara serah terima.</p>
           </div>
           <span class="launcher-cta cctv">Buat Laporan &rarr;</span>
+        </button>
+        <button type="button" class="launcher-card mnt" id="techOpenArchive">
+          <div class="launcher-icon mnt" aria-hidden="true"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v13H3V7zm0-4h18v4H3V3zm6 8h6" /></svg></div>
+          <div><h3>Arsip Laporan</h3><p>Lihat, cari, dan cetak laporan pekerjaan Anda.</p></div>
+          <span class="launcher-cta mnt">Buka Arsip &rarr;</span>
+        </button>
+        <button type="button" class="launcher-card dist" id="techOpenSettings">
+          <div class="launcher-icon dist" aria-hidden="true"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1" /></svg></div>
+          <div><h3>Pengaturan</h3><p>Kelola sesi login dan keluar dari akun.</p></div>
+          <span class="launcher-cta dist">Buka Pengaturan &rarr;</span>
         </button>
       </div>
 
@@ -1770,7 +1808,7 @@
 
   <div id="modalLogin" class="modal-overlay no-print" style="z-index:150;background:#0f172a;" role="dialog" aria-modal="true">
     <div class="modal-box">
-      <div class="modal-header"><h3>Masuk</h3></div>
+      <div class="modal-header"><img class="login-logo" src="logo.png" alt="Bestari Network" /><h3>Masuk</h3></div>
       <form id="formLogin" method="post">
         <div class="modal-body">
           <label class="field-label" for="loginUser">Username</label>
@@ -1923,5 +1961,10 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="app.js"></script>
+  <script>
+    // Kartu teknisi memakai fungsi yang sama dengan ikon di header
+    document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
+    document.getElementById('techOpenSettings').addEventListener('click', () => document.getElementById('navSettings').click());
+  </script>
 </body>
 </html>
