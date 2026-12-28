@@ -2802,11 +2802,13 @@
         });
         html += '</table>';
         if ((report.photos || []).length) {
-          html += '<h3 style="margin-top:18px;font-size:14px;">Foto Dokumentasi</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
+          html += '<style>@media print{.foto-halaman{border-top:0!important;margin-top:0!important;padding-top:0!important}}</style>';
+          html += '<div class="foto-halaman" style="break-before:page;border-top:16px solid #eef2f7;margin-top:28px;padding-top:18px;">';
+          html += `<h3 style="margin:0 0 12px;font-size:15px;">Foto Dokumentasi (${report.photos.length} foto)</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">`;
           report.photos.forEach((photo) => {
             html += `<div style="break-inside:avoid;"><img src="${escapeHtml(photo.dataUrl)}" style="width:100%;max-height:180px;object-fit:contain;border:1px solid #ddd;border-radius:6px;" /><div style="font-size:12px;margin-top:4px;">${escapeHtml(photo.caption || photo.name || 'Foto')}</div></div>`;
           });
-          html += '</div>';
+          html += '</div></div>';
         }
         return html;
       }
@@ -3003,10 +3005,12 @@
         }
         if (photos.length) {
           const cw = (PW - 2 * M - 12) / 2, ch = 190;
-          need(ch + 50);
-          y -= 22;
-          write(`DOKUMENTASI (${photos.length} foto)`, M, y, 11, true);
+          newPage(); // dokumentasi selalu mulai di halaman baru
+          y -= 16;
+          write(`DOKUMENTASI (${photos.length} foto)`, M, y, 13, true);
           y -= 8;
+          rule();
+          y -= 12;
           for (let i = 0; i < photos.length; i += 2) {
             need(ch + 20);
             photos.slice(i, i + 2).forEach((ph, col) => {
@@ -3478,6 +3482,11 @@
         // Masuk, keluar, sandi, akun
         $('formLogin').addEventListener('submit', async (e) => {
           e.preventDefault();
+          const button = e.currentTarget.querySelector('button[type="submit"]');
+          if (button.disabled) return;
+          button.disabled = true;
+          button.textContent = 'Memproses...';
+          const slow = setTimeout(() => showToast('Login lebih dari 20 detik. Cek koneksi internet, lalu muat ulang halaman.', 'error', 10000), 20000);
           try {
             const user = await api('POST', 'login', {
               username: $('loginUser').value,
@@ -3487,6 +3496,10 @@
             applyUser(user);
           } catch (err) {
             report_error(err);
+          } finally {
+            clearTimeout(slow);
+            button.disabled = false;
+            button.textContent = 'Masuk';
           }
         });
         const openArchive = () => {
