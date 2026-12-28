@@ -1068,7 +1068,8 @@
 
       async function refreshReports() {
         state.reports = await api('GET', 'reports');
-        updateHomeSummary();
+        updateCloudSyncStatus('Sinkron cloud aktif');
+          updateHomeSummary();
         if (!$('devPanel').classList.contains('hidden')) renderDevPanel();
       }
 
