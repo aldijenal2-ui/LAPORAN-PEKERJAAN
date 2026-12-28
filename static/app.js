@@ -3,6 +3,94 @@
 
       const SAMPLE_COORDS = '-6.597147, 106.806039';
 
+      const QC_ITEMS = [
+        'Semua kamera tampil jernih (siang & malam / IR / Dual Light)',
+        'Two-Way Audio / mikrofon berfungsi normal (jika ada)',
+        'Perekaman berjalan normal & sudah diuji Playback',
+        'Akses online di HP klien normal (uji pakai kuota seluler)',
+        'Klien sudah diajari Live View, Playback & Backup video',
+        'Kerapihan kabel, power supply, dan kebersihan area kerja'
+      ];
+
+      function buildCctvFields() {
+        const list = [];
+        const add = (name, label, extra = {}) => list.push({ name, label, type: 'text', ...extra });
+        const checks = (name, label, options, single) => add(name, label, { type: 'checks', options, single, noOther: true });
+        const secret = (name, label, extra = {}) => add(name, label, { type: 'password', secret: true, ...extra });
+
+        add('noSpk', 'No. Formulir / SPK', { section: 'Data Pekerjaan', placeholder: 'BN/CCTV/001/2026' });
+        add('tanggal', 'Tanggal Instalasi', { type: 'date', required: true });
+        add('teknisi', 'Teknisi 1', { required: true });
+        add('teknisi2', 'Teknisi 2');
+        add('noHpTeknisi', 'No. HP Teknisi');
+        add('jamSelesai', 'Jam Selesai', { type: 'time', plain: true });
+        add('lokasiTtd', 'Lokasi Tanda Tangan', { value: 'Sukamakmur' });
+
+        add('namaPelanggan', 'Nama Klien / Instansi', { section: 'A. Informasi Klien', required: true });
+        add('alamat', 'Alamat Pemasangan', { type: 'textarea' });
+        add('pic', 'Nama PIC (Penanggung Jawab)');
+        add('noPic', 'No. WA/HP PIC');
+
+        [['dvr', 'DVR / NVR', 'Kapasitas (CH)'], ['hdd', 'Hard Disk (HDD)', 'Kapasitas (GB / TB)'],
+          ['psu', 'Power Supply / PoE', 'Kapasitas (A / W)'], ['ups', 'UPS / Rack (Opsional)', 'Kapasitas']].forEach(([key, title, capacity], index) => {
+          add(`${key}Merk`, `${title} - Merk & Tipe`, index ? {} : { section: 'B. Perangkat Utama' });
+          add(`${key}Kap`, `${title} - ${capacity}`);
+          add(`${key}Sn`, `${title} - Serial Number`);
+        });
+
+        for (let number = 1; number <= 8; number++) {
+          add(`cam${number}Jenis`, 'Jenis', { group: `Kamera CH ${number}`, chips: ['Indoor', 'Outdoor'], section: number === 1 ? 'C. Daftar Kamera' : undefined });
+          add(`cam${number}Merk`, 'Merk / Tipe & Resolusi', { group: `Kamera CH ${number}` });
+          add(`cam${number}Sn`, 'Serial Number', { group: `Kamera CH ${number}` });
+          add(`cam${number}Lokasi`, 'Lokasi / Titik Pemasangan', { group: `Kamera CH ${number}` });
+        }
+
+        secret('userAdmin', 'Username Admin DVR/NVR', { section: 'D. Kredensial (RAHASIA - tidak disimpan)' });
+        secret('passAdmin', 'Password Admin');
+        secret('userOp', 'Username Operator (Jika Ada)');
+        secret('passOp', 'Password Operator (Jika Ada)');
+        secret('pola', 'Pola Kunci Layar (Pattern)', { type: 'pola' });
+        secret('pemulihan', 'Email / No. HP Pemulihan');
+        secret('akunApp', 'Akun Aplikasi Mobile (Email / No. HP)');
+        secret('passApp', 'Password Akun Aplikasi');
+        secret('kodeVerif', 'Verification / Encryption Code');
+        secret('tanya1', 'Pertanyaan Keamanan 1');
+        secret('jawab1', 'Jawaban 1');
+        secret('tanya2', 'Pertanyaan Keamanan 2');
+        secret('jawab2', 'Jawaban 2');
+        checks('namaApp', 'Nama Aplikasi', ['Hik-Connect', 'DMSS', 'XMEye', 'Lainnya']);
+        add('appLain', 'Nama Aplikasi Lainnya');
+        for (let number = 1; number <= 3; number++) {
+          add(`share${number}Nama`, `Akses Berbagi ${number} - Nama Pengguna`);
+          add(`share${number}Akun`, `Akses Berbagi ${number} - Akun (Email / No. HP)`);
+          add(`share${number}Hak`, `Akses Berbagi ${number} - Hak Akses`, { chips: ['Live', 'Live & Playback'] });
+        }
+
+        checks('metodeIp', 'Metode IP DVR/NVR', ['DHCP', 'Static IP'], true);
+        list[list.length - 1].section = 'E. Jaringan & Sistem';
+        add('ip', 'IP Lokal DVR/NVR');
+        add('gateway', 'Gateway');
+        add('subnet', 'Subnet');
+        add('portHttp', 'Port HTTP');
+        add('portServer', 'Port Server');
+        add('portRtsp', 'Port RTSP');
+        checks('modeRekam', 'Mode Perekaman', ['Continuous (24 Jam)', 'Motion Detection', 'Schedule']);
+        add('estSimpan', 'Estimasi Simpan (Hari)');
+        checks('fitur', 'Waktu & Fitur Aktif', ['WIB / NTP Sesuai', 'Dual Light / Smart Hybrid', 'Two-Way Audio', 'Human Detection']);
+
+        add('kabelLan', 'Kabel Coaxial / LAN (m)', { section: 'F. Infrastruktur' });
+        add('kabelListrik', 'Kabel Listrik (m)');
+        add('conduit', 'Pipa Conduit (btg)');
+        add('catatan', 'Catatan jalur kabel / sambungan / kendala', { type: 'textarea' });
+
+        QC_ITEMS.forEach((item, index) => {
+          checks(`qc${index + 1}`, `${index + 1}. ${item}`, ['OK', 'Tidak'], true);
+          if (!index) list[list.length - 1].section = 'G. Uji Fungsi (QC)';
+          add(`qc${index + 1}Note`, `Catatan item ${index + 1}`);
+        });
+        return list;
+      }
+
       const FORMS = {
         psb: {
           key: 'psb',
@@ -84,11 +172,21 @@
             { name: 'alasan', label: 'Alasan Jika Belum Teratasi', type: 'text' },
             { name: 'catatan', label: 'Catatan Tambahan', type: 'textarea' }
           ]
+        },
+        cctv: {
+          key: 'cctv',
+          label: 'CCTV / BAST',
+          subtitle: 'Instalasi CCTV, konfigurasi, uji fungsi, dan berita acara serah terima. Kredensial hanya tersedia sementara di tab ini dan tidak disimpan.',
+          btnClass: 'btn-cctv',
+          badgeClass: 'badge-cctv',
+          iconSvg: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l5-3v10l-5-3M4 6h9a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z" /></svg>',
+          fields: buildCctvFields()
         }
       };
 
       const state = {
         reports: [],
+        secrets: {},
         allowedCategory: null,
         selectedReportIds: new Set(),
         activeForm: 'home',
@@ -114,6 +212,15 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function stripSecretFields(report) {
+        const fields = FORMS[report?.category]?.fields || [];
+        const secretNames = fields.filter((field) => field.secret).map((field) => field.name);
+        if (!secretNames.length || !report?.data || typeof report.data !== 'object' || Array.isArray(report.data)) return report;
+        const data = { ...report.data };
+        secretNames.forEach((name) => { delete data[name]; });
+        return { ...report, data };
       }
 
       function nowLocalDateTime() {
@@ -151,6 +258,7 @@
       }
 
       function reportFieldRaw(report, field) {
+        if (field.secret) return '';
         const data = report?.data || {};
         const current = data[field.name];
         if (current !== undefined && current !== '') return current;
@@ -370,6 +478,66 @@
         return box;
       }
 
+      function polaSvg(sequence, size) {
+        const xy = (number) => [20 + ((number - 1) % 3) * 40, 20 + Math.floor((number - 1) / 3) * 40];
+        const arrows = sequence.slice(1).map((number, index) => {
+          const [x1, y1] = xy(sequence[index]);
+          const [x2, y2] = xy(number);
+          const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+          const length = Math.hypot(x2 - x1, y2 - y1);
+          return `<g transform="translate(${x1} ${y1}) rotate(${angle})"><path d="M12 0H${length - 17}" stroke="#123f70" stroke-width="2.5" fill="none"/><path d="M${length - 12} 0l-8 -5v10z" fill="#123f70"/></g>`;
+        }).join('');
+        const dots = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => {
+          const [x, y] = xy(number);
+          const order = sequence.indexOf(number) + 1;
+          return `<g data-n="${number}" role="button" tabindex="0" aria-label="Titik ${number}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="12" fill="${order ? '#123f70' : '#fff'}" stroke="#334155" stroke-width="1.5"/>${order ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${order}</text>` : ''}</g>`;
+        }).join('');
+        return `<svg viewBox="0 0 120 120" width="${size}" height="${size}">${arrows}${dots}</svg>`;
+      }
+
+      const parsePola = (value) => [...new Set((String(value || '').match(/[1-9]/g) || []).map(Number))];
+
+      function buildPola(field, value) {
+        const wrap = document.createElement('div');
+        const store = document.createElement('input');
+        store.type = 'hidden';
+        store.id = `f_${field.name}`;
+        const pad = document.createElement('div');
+        const tools = document.createElement('div');
+        tools.className = 'loc-tools';
+        let sequence = parsePola(value);
+        const draw = () => {
+          store.value = sequence.join('-');
+          pad.innerHTML = polaSvg(sequence, 200);
+        };
+        const pick = (event) => {
+          const number = Number(event.target.closest('[data-n]')?.dataset.n);
+          if (!number || sequence.includes(number)) return;
+          sequence.push(number);
+          draw();
+        };
+        pad.addEventListener('click', pick);
+        pad.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          pick(event);
+        });
+        [['Hapus Titik Terakhir', () => sequence.pop()], ['Ulangi', () => { sequence = []; }]].forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn-outline btn-sm';
+          button.textContent = label;
+          button.addEventListener('click', () => { action(); draw(); });
+          tools.appendChild(button);
+        });
+        const hint = document.createElement('span');
+        hint.className = 'field-hint';
+        hint.textContent = 'Ketuk titik sesuai urutan pola. Kosongkan jika ingin ditandai manual di kertas.';
+        draw();
+        wrap.append(pad, tools, hint, store);
+        return wrap;
+      }
+
       // Laporan PSB versi lama dipindahkan ke kolom baru agar isinya tidak hilang
       function upgradeReport(r) {
         const d = r?.data;
@@ -474,6 +642,7 @@
         if (report.category === 'psb') return report.data?.alamat || '';
         if (report.category === 'mnt') return report.data?.alamat || '';
         if (report.category === 'dist') return report.data?.alamat || '';
+        if (report.category === 'cctv') return report.data?.alamat || '';
         return '';
       }
 
@@ -694,19 +863,19 @@
           throw new Error('Data laporan lokal lama tidak dapat dibaca; migrasi dihentikan.');
         }
         const allowed = legacyReports.filter((report) =>
-          ['psb', 'mnt', 'dist'].includes(report.category) &&
+          ['psb', 'mnt', 'dist', 'cctv'].includes(report.category) &&
           (user.role === 'admin' || report.category === user.dashboard)
         );
         const rows = allowed.map((report) => {
           const id = report.id || generateId();
           const now = new Date().toISOString();
-          const saved = {
+          const saved = stripSecretFields({
             ...report,
             id,
             createdAt: report.createdAt || now,
             updatedAt: report.updatedAt || now,
             owner: report.owner || user.name
-          };
+          });
           return { id, category: saved.category, report: saved };
         });
         for (let offset = 0; offset < rows.length; offset += 5) {
@@ -721,7 +890,7 @@
           localStorage.removeItem(LOCAL_REPORT_BACKUP_KEY);
         } else {
           const pendingReports = legacyReports.filter((report) =>
-            ['psb', 'mnt', 'dist'].includes(report.category) && report.category !== user.dashboard
+            ['psb', 'mnt', 'dist', 'cctv'].includes(report.category) && report.category !== user.dashboard
           );
           if (pendingReports.length) {
             localStorage.setItem(LOCAL_REPORT_BACKUP_KEY, JSON.stringify(pendingReports));
@@ -824,7 +993,9 @@
         }
         if (url === 'reports' && method === 'GET') {
           const rows = await cloudRequest('reports?select=report&order=created_at.desc&limit=1000');
-          const reports = rows.map((row) => row.report).filter((report) => report && typeof report === 'object');
+          const reports = rows.map((row) => row.report)
+            .filter((report) => report && typeof report === 'object')
+            .map(stripSecretFields);
           state.reports = reports;
           localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
           return reports;
@@ -832,7 +1003,7 @@
         if (url === 'reports' && method === 'POST') {
           const now = new Date().toISOString();
           const saved = {
-            ...body,
+            ...stripSecretFields(body),
             id: body.id || generateId(),
             createdAt: body.createdAt || now,
             updatedAt: now,
@@ -850,7 +1021,7 @@
           if (!reports.length) return [];
           const rows = reports.map((report) => {
             const id = report.id || generateId();
-            const saved = { ...report, id, owner: state.user?.name || 'Pengguna' };
+            const saved = { ...stripSecretFields(report), id, owner: state.user?.name || 'Pengguna' };
             return { id, category: saved.category, report: saved };
           });
           await cloudRequest('reports?on_conflict=id', {
@@ -872,7 +1043,7 @@
             if (!rows.length) throw new Error('Laporan tidak ditemukan atau akses ditolak.');
             const now = new Date().toISOString();
             const saved = {
-              ...body,
+              ...stripSecretFields(body),
               id,
               createdAt: rows[0].report.createdAt || now,
               updatedAt: now,
@@ -907,6 +1078,7 @@
             throw new Error('Hanya admin yang boleh menghapus laporan.');
           }
           await api('DELETE', 'reports/' + encodeURIComponent(id));
+          delete state.secrets[id];
           await refreshReports();
           showToast('Laporan dihapus.', 'success');
         } catch (err) { report_error(err); }
@@ -925,6 +1097,7 @@
           async () => {
             try {
             await Promise.all(ids.map((id) => api('DELETE', 'reports/' + encodeURIComponent(id))));
+              ids.forEach((id) => { delete state.secrets[id]; });
               state.selectedReportIds.clear();
               await refreshReports();
               updateBulkDeleteControls();
@@ -952,6 +1125,7 @@
       function applyUser(user) {
         if (state.user && state.user.id !== user.id) {
           state.reports = [];
+          state.secrets = {};
           navigateTo('home');
           $('devPanel').classList.add('hidden');
         }
@@ -972,9 +1146,14 @@
       function applyDashboardAccess(user) {
         const isAdmin = user.role === 'admin';
         const dashboard = user.dashboard || 'psb';
-        ['psb', 'mnt', 'dist'].forEach((category) => {
-          const nav = $(category === 'psb' ? 'navPsb' : category === 'mnt' ? 'navMnt' : 'navDist');
-          const card = $(category === 'psb' ? 'cardOpenPsb' : category === 'mnt' ? 'cardOpenMnt' : 'cardOpenDist');
+        [
+          ['psb', 'navPsb', 'cardOpenPsb'],
+          ['mnt', 'navMnt', 'cardOpenMnt'],
+          ['dist', 'navDist', 'cardOpenDist'],
+          ['cctv', 'navCctv', 'cardOpenCctv']
+        ].forEach(([category, navId, cardId]) => {
+          const nav = $(navId);
+          const card = $(cardId);
           const allowed = !isAdmin && dashboard === category;
           nav?.classList.toggle('hidden', !allowed);
           card?.classList.toggle('hidden', !allowed);
@@ -1041,7 +1220,7 @@
             const dashboard = document.createElement('select');
             dashboard.className = 'input';
             dashboard.style.width = '190px';
-            [['psb', 'PSB / MIG / DISM'], ['mnt', 'Maintenance'], ['dist', 'Distribusi']].forEach(([value, label]) => {
+            [['psb', 'PSB / MIG / DISM'], ['mnt', 'Maintenance'], ['dist', 'Distribusi'], ['cctv', 'CCTV / BAST']].forEach(([value, label]) => {
               const option = document.createElement('option');
               option.value = value;
               option.textContent = label;
@@ -1402,6 +1581,7 @@
         $('navPsb').classList.toggle('active-psb', view === 'psb');
         $('navMnt').classList.toggle('active-mnt', view === 'mnt');
         $('navDist').classList.toggle('active-dist', view === 'dist');
+        $('navCctv').classList.toggle('active-cctv', view === 'cctv');
       }
 
       function updateHomeSummary() {
@@ -1457,6 +1637,7 @@
         const data = existingReport?.data || {};
         const container = $('dynamicFields');
         container.innerHTML = '';
+        let group = null;
 
         meta.fields.forEach((f) => {
           if (f.section) {
@@ -1477,10 +1658,14 @@
 
           const fallback = f.type === 'datetime' ? nowLocalDateTime()
             : f.type === 'date' ? nowLocalDateTime().slice(0, 10) : (f.value || '');
-          const previousValue = reportFieldRaw(existingReport, f);
+          const previousValue = f.secret
+            ? state.secrets[existingReport?.id]?.[f.name] || ''
+            : reportFieldRaw(existingReport, f);
           const val = previousValue !== '' ? previousValue : fallback;
 
-          if (f.type === 'checks') {
+          if (f.type === 'pola') {
+            row.appendChild(buildPola(f, val));
+          } else if (f.type === 'checks') {
             row.appendChild(buildChecks(f, val));
           } else if (f.type === 'textarea') {
             const ta = document.createElement('textarea');
@@ -1513,11 +1698,12 @@
             row.appendChild(wrap);
           } else {
             const inp = document.createElement('input');
-            inp.type = f.type;
+            inp.type = f.secret ? 'password' : f.type;
             inp.className = 'input';
             inp.id = `f_${f.name}`;
             inp.placeholder = f.placeholder || '';
             inp.value = val;
+            if (f.secret) inp.autocomplete = 'new-password';
             if (f.required) inp.required = true;
             row.appendChild(inp);
 
@@ -1548,7 +1734,23 @@
             }
           }
 
-          container.appendChild(row);
+          if (!f.group) {
+            group = null;
+            container.appendChild(row);
+            return;
+          }
+          if (!group || group.dataset.name !== f.group) {
+            group = document.createElement('details');
+            group.className = 'field-group';
+            group.dataset.name = f.group;
+            group.open = f.group.endsWith(' 1');
+            const summary = document.createElement('summary');
+            summary.textContent = f.group;
+            group.appendChild(summary);
+            container.appendChild(group);
+          }
+          if (data[f.name]) group.open = true;
+          group.appendChild(row);
         });
 
         // Reset GPS widget
@@ -1784,6 +1986,7 @@
           '------------------------'
         ];
         meta.fields.forEach((f) => {
+          if (f.secret) return;
           const raw = report.data?.[f.name] || '';
           if (!raw) return;
           lines.push(`*${f.label}:* ${f.type === 'datetime' ? formatDateTimeDisplay(raw) : raw}`);
@@ -1833,12 +2036,14 @@
         const psb = state.reports.filter((r) => r.category === 'psb').length;
         const mnt = state.reports.filter((r) => r.category === 'mnt').length;
         const dist = state.reports.filter((r) => r.category === 'dist').length;
+        const cctv = state.reports.filter((r) => r.category === 'cctv').length;
         const photos = state.reports.reduce((s, r) => s + (Array.isArray(r.photos) ? r.photos.length : 0), 0);
 
         $('statTotal').textContent = total;
         $('statPsb').textContent = psb;
         $('statMnt').textContent = mnt;
         $('statDist').textContent = dist;
+        $('statCctv').textContent = cctv;
         $('statPhotos').textContent = photos;
 
         const filtered = getFilteredReports();
@@ -1956,7 +2161,7 @@
           });
           container.appendChild(list);
         } else {
-          ['psb', 'mnt', 'dist'].forEach((cat) => {
+          ['psb', 'mnt', 'dist', 'cctv'].forEach((cat) => {
             const items = filtered.filter((r) => r.category === cat);
             if (items.length === 0) return;
             const meta = FORMS[cat];
@@ -2908,8 +3113,88 @@
           ${ranked.length ? `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="font-size:14px;">Performa Teknisi</h3><span style="font-size:12px;color:#64748b;">Teraktif: <strong>${escapeHtml(topName)}</strong> (${topItem.total})</span></div><div class="table-wrap"><table><thead><tr><th>Teknisi</th><th>PSB</th><th>Maintenance</th><th>Distribusi</th><th>Total</th><th>Dominan</th></tr></thead><tbody>${rows}</tbody></table></div></div>` : '<div class="empty-state">Tidak ada data pada periode yang dipilih.</div>'}`;
       }
 
+      function printBast(report) {
+        if (!Object.prototype.hasOwnProperty.call(state.secrets, report.id) &&
+            !window.confirm('Kredensial tidak tersimpan dan tidak tersedia pada sesi ini. Tetap cetak BAST dengan lampiran kredensial kosong?')) return;
+
+        const data = { ...(report.data || {}), ...(state.secrets[report.id] || {}) };
+        const value = (key) => escapeHtml(data[key] || '');
+        const blank = (key, length = 6) => data[key] ? `<u>${value(key)}</u>` : '_'.repeat(length);
+        const box = (key, option) => String(data[key] || '').split('\n').includes(option) ? '&#9745;' : '&#9744;';
+        const boxes = (key, options) => options.map((option) => `${box(key, option)} ${option}`).join(' &nbsp; ');
+        const date = data.tanggal ? data.tanggal.split('-').reverse().join(' / ') : '_____ / _____ / 20____';
+        const longDate = data.tanggal
+          ? new Date(`${data.tanggal}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+          : '_____ ______________ 20____';
+        const keyValueTable = (rows) => `<table class="kv">${rows.map(([key, cell]) => `<tr><th>${key}</th><td>${cell}</td></tr>`).join('')}</table>`;
+        const gridTable = (headings, rows) => `<table><tr>${headings.map((heading) => `<th class="h">${heading}</th>`).join('')}</tr>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>`;
+        const heading = (title, subtitle) => `<div class="kop"><div class="brand"><strong>BESTARI NETWORK</strong><span>Connecting Our Life &bull; bestarinetwork.com</span></div><div class="judul"><b>${title}</b><span>${subtitle}</span></div></div>`;
+        const signature = (left, right) => `<p class="tempat">${value('lokasiTtd') || 'Lokasi'}, ${longDate}</p><div class="ttd"><div><b>${left}</b><i></i>Nama Jelas &amp; Tanda Tangan</div><div><b>${right}</b><i></i>Bestari Network</div></div>`;
+        const extra = (report.customFields || []).map((field) => `<br>${escapeHtml(field.label || 'Info')}: ${escapeHtml(field.value || '-')}`).join('');
+        const channels = (count) => Array.from({ length: count }, (_, index) => index + 1);
+
+        let html = `<section class="lembar">${heading('FORMULIR INSTALASI, KONFIGURASI &amp; BAST CCTV', 'Berita Acara Serah Terima &amp; Dokumentasi Teknis Lapangan')}
+          <table class="kv"><tr><th>No. Formulir / SPK</th><td>${data.noSpk ? value('noSpk') : 'BN/CCTV/_______/20____'}</td><th>Tanggal Instalasi</th><td>${date}</td></tr>
+          <tr><th>Teknisi Bertugas</th><td>1. ${value('teknisi')}<br>2. ${value('teknisi2')}</td><th>No. HP / Jam Selesai</th><td>${blank('noHpTeknisi', 14)} / ${blank('jamSelesai')} WIB</td></tr></table>
+          <h4>A. INFORMASI KLIEN / PELANGGAN</h4>
+          ${keyValueTable([['Nama Klien / Instansi', value('namaPelanggan')], ['Alamat Pemasangan', value('alamat')], ['Nama PIC (Penanggung Jawab)', value('pic')], ['No. WA/HP', value('noPic')]])}
+          <h4>B. INVENTARIS PERANGKAT UTAMA (DVR / NVR &amp; HDD)</h4>
+          ${gridTable(['Perangkat', 'Merk &amp; Tipe / Model', 'Kapasitas', 'Serial Number (S/N)'], [['DVR / NVR', 'dvr', 'CH'], ['Hard Disk (HDD)', 'hdd', ''], ['Power Supply / PoE', 'psu', ''], ['UPS / Rack (Opsional)', 'ups', '']].map(([title, key, unit]) => [title, value(`${key}Merk`), `${value(`${key}Kap`)} ${unit}`, value(`${key}Sn`)]))}
+          <h4>C. DAFTAR KAMERA &amp; PEMETAAN TITIK (CHANNEL MAPPING)</h4>
+          ${gridTable(['CH', 'Jenis (In / Out)', 'Merk / Tipe &amp; Resolusi', 'Serial Number (S/N)', 'Lokasi / Titik Pemasangan'], channels(8).map((number) => [number, value(`cam${number}Jenis`), value(`cam${number}Merk`), value(`cam${number}Sn`), value(`cam${number}Lokasi`)]))}
+          <h4>D. KREDENSIAL AKSES &amp; KEAMANAN (RAHASIA)</h4>
+          <p>Rincian kredensial diserahkan kepada Pemilik / PIC pada lampiran terpisah.</p>
+          <h4>E. KONFIGURASI JARINGAN &amp; SISTEM</h4>
+          ${keyValueTable([['Metode &amp; IP Lokal DVR/NVR', `${boxes('metodeIp', ['DHCP', 'Static IP'])} | IP: ${blank('ip', 15)} | GW: ${blank('gateway', 15)}`],
+            ['Subnet / Port Forwarding', `Subnet: ${blank('subnet', 15)} | HTTP: ${blank('portHttp')} Server: ${blank('portServer')} RTSP: ${blank('portRtsp')}`],
+            ['Mode Perekaman &amp; Durasi', `${boxes('modeRekam', ['Continuous (24 Jam)', 'Motion Detection', 'Schedule'])} | Est. Simpan: &plusmn; ${blank('estSimpan')} Hari`],
+            ['Waktu &amp; Fitur Tambahan', boxes('fitur', ['WIB / NTP Sesuai', 'Dual Light / Smart Hybrid', 'Two-Way Audio', 'Human Detection'])]])}
+          <h4>F. INFRASTRUKTUR &amp; CATATAN TEKNIS LAPANGAN</h4>
+          ${keyValueTable([['Material Kabel Terpakai', `Coaxial / LAN: &plusmn; ${blank('kabelLan')} m | Kabel Listrik: &plusmn; ${blank('kabelListrik')} m | Pipa Conduit: ${blank('conduit')} btg`], ['Catatan lapangan', value('catatan') + extra]])}
+          <h4>G. CHECKLIST UJI FUNGSI (QUALITY CONTROL)</h4>
+          ${gridTable(['No', 'Item Pemeriksaan', 'OK', 'Tidak', 'Catatan'], QC_ITEMS.map((item, index) => [index + 1, escapeHtml(item), box(`qc${index + 1}`, 'OK'), box(`qc${index + 1}`, 'Tidak'), value(`qc${index + 1}Note`)]))}
+          <h4>H. PERNYATAAN SERAH TERIMA (BAST)</h4>
+          <p>Dengan ini menyatakan bahwa pekerjaan instalasi dan konfigurasi perangkat CCTV oleh tim teknisi <b>Bestari Network</b> telah selesai dilaksanakan dengan baik, seluruh perangkat berfungsi normal sesuai hasil uji fungsi di atas, serta kredensial akses (username, password, dan verification code) telah diserahkan sepenuhnya kepada pihak Klien.</p>
+          ${signature('Pihak Klien / Penerima,', 'Teknisi Pelaksana,')}</section>`;
+
+        html += `<section class="lembar">${heading('LAMPIRAN KREDENSIAL AKSES &amp; KEAMANAN', 'Dokumen Rahasia Khusus Pemilik / PIC Sistem CCTV')}
+          <p class="awas"><b>PERHATIAN - DOKUMEN RAHASIA:</b> Lembar ini memuat informasi akses penuh ke sistem CCTV Anda. Simpan di tempat yang aman dan jangan bagikan kata sandi atau kode verifikasi kepada pihak yang tidak berkepentingan. Kredensial tidak disimpan di aplikasi setelah sesi ini.</p>
+          <h4>1. IDENTITAS SISTEM &amp; KLIEN</h4>
+          ${keyValueTable([['Nama Klien / Instansi', value('namaPelanggan')], ['No. Formulir / SPK', `${value('noSpk')} | Tanggal Serah Terima: ${date}`], ['Merk / Tipe DVR / NVR', value('dvrMerk')], ['Serial Number (S/N)', value('dvrSn')]])}
+          <h4>2. AKSES PERANGKAT LOKAL (DVR / NVR / MONITOR)</h4>
+          ${keyValueTable([['Username Admin', value('userAdmin')], ['Password Admin', value('passAdmin')], ['Username Operator (Jika Ada)', value('userOp')], ['Password Operator (Jika Ada)', value('passOp')],
+            ['Pola Kunci Layar (Pattern)', `<span class="pola">${polaSvg(parsePola(data.pola), 96)}</span> ${data.pola ? 'Angka = urutan, panah = arah pola.' : 'Beri nomor atau panah pada titik sesuai urutan pola.'}`], ['Email / No. HP Pemulihan', value('pemulihan')]])}
+          <h4>3. AKSES APLIKASI MOBILE / CLOUD (ONLINE VIEW)</h4>
+          ${keyValueTable([['Nama Aplikasi', `${boxes('namaApp', ['Hik-Connect', 'DMSS', 'XMEye', 'Lainnya'])}: ${value('appLain')}`], ['Akun (Email / No. HP)', value('akunApp')], ['Password Akun Aplikasi', value('passApp')], ['Verification / Encryption Code', value('kodeVerif')], ['IP Lokal DVR / NVR', `${value('ip')} | Port HTTP/Server: ${value('portHttp')} / ${value('portServer')}`]])}
+          <h4>4. PERTANYAAN KEAMANAN</h4>
+          ${keyValueTable([['Pertanyaan 1', value('tanya1')], ['Jawaban 1', value('jawab1')], ['Pertanyaan 2', value('tanya2')], ['Jawaban 2', value('jawab2')]])}
+          <h4>5. DAFTAR PERANGKAT YANG MENDAPAT AKSES BERBAGI</h4>
+          ${gridTable(['No', 'Nama Pengguna', 'Akun (Email / No. HP)', 'Hak Akses (Live / Playback)'], channels(3).map((number) => [number, value(`share${number}Nama`), value(`share${number}Akun`), value(`share${number}Hak`)]))}
+          <h4>6. PANDUAN SINGKAT KEAMANAN UNTUK PEMILIK</h4>
+          <ul><li>Ganti kata sandi secara berkala (minimal setiap 6 bulan sekali).</li><li>Untuk berbagi akses, gunakan fitur <b>Share Device</b> pada aplikasi dan jangan berikan kata sandi Admin utama.</li><li>Jika lupa kata sandi, gunakan email pemulihan atau jawaban pertanyaan keamanan. Bila masih terkendala, hubungi layanan teknis <b>Bestari Network</b>.</li></ul>
+          ${signature('Diterima Oleh (Pemilik / PIC),', 'Diserahkan Oleh (Teknisi),')}</section>`;
+
+        if ((report.photos || []).length) {
+          html += `<section class="lembar">${heading('DOKUMENTASI FOTO', value('namaPelanggan'))}<div class="foto">${report.photos.map((photo) => `<figure><img src="${escapeHtml(photo.dataUrl)}" alt=""><figcaption>${escapeHtml(photo.caption || photo.name)}</figcaption></figure>`).join('')}</div></section>`;
+        }
+
+        const container = $('printReports');
+        container.className = 'bast';
+        container.innerHTML = html;
+        window.addEventListener('afterprint', () => {
+          container.innerHTML = '';
+          container.className = '';
+          delete state.secrets[report.id];
+        }, { once: true });
+        setTimeout(() => window.print(), 200);
+      }
+
       async function exportPdf(report) {
         if (!report || !FORMS[report.category]) return;
+        if (report.category === 'cctv') {
+          printBast(report);
+          return;
+        }
         try {
           const bytes = await buildPdf(report);
           const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -2920,6 +3205,7 @@
           let previewHtml = `<h1 style="font-size:22px;margin:0 0 8px;text-align:center;">${escapeHtml(meta.label)}</h1>`;
           previewHtml += `<p style="text-align:center;color:#475569;margin:0 0 18px;">ID: ${escapeHtml(report.id)} | ${escapeHtml(formatDateTimeDisplay(report.createdAt))}</p>`;
           meta.fields.forEach((field) => {
+            if (field.secret) return;
             const value = report.data?.[field.name];
             if (value) previewHtml += `<p style="margin:7px 0;font-size:14px;"><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(fieldValue(field, value)).replace(/\n/g, '<br>')}</p>`;
           });
@@ -2992,10 +3278,13 @@
         $('navPsb').addEventListener('click', () => navigateTo('psb'));
         $('navMnt').addEventListener('click', () => navigateTo('mnt'));
         $('navDist').addEventListener('click', () => navigateTo('dist'));
+        $('navCctv').addEventListener('click', () => navigateTo('cctv'));
         $('btnBackHome').addEventListener('click', () => navigateTo('home'));
         $('cardOpenPsb').addEventListener('click', () => navigateTo('psb'));
         $('cardOpenMnt').addEventListener('click', () => navigateTo('mnt'));
         $('cardOpenDist').addEventListener('click', () => navigateTo('dist'));
+        $('cardOpenCctv').addEventListener('click', () => navigateTo('cctv'));
+        $('adminOpenCctv').addEventListener('click', () => navigateTo('cctv'));
 
         // GPS widget listeners
         $('btnCaptureGps').addEventListener('click', () => {
@@ -3064,8 +3353,14 @@
           button.disabled = true;
           const collected = collectForm();
           const editing = state.editingId;
+          const secretData = {};
+          FORMS[collected.category].fields.filter((field) => field.secret).forEach((field) => {
+            secretData[field.name] = collected.data[field.name] || '';
+          });
+          const safeCollected = stripSecretFields(collected);
           try {
-            const saved = await api(editing ? 'PUT' : 'POST', editing ? 'reports/' + encodeURIComponent(editing) : 'reports', collected);
+            const saved = await api(editing ? 'PUT' : 'POST', editing ? 'reports/' + encodeURIComponent(editing) : 'reports', safeCollected);
+            if (collected.category === 'cctv') state.secrets[saved.id] = secretData;
             renderForm(collected.category, null);
             showSavedBanner(saved, editing ? 'Laporan berhasil diperbarui' : 'Laporan berhasil disimpan');
             showToast('Laporan tersimpan di browser.', 'success');
@@ -3081,7 +3376,9 @@
         $('btnSavedWa').addEventListener('click', () => copyToClipboard(formatWhatsApp(state.lastSaved)));
 
         $('btnCopyWa').addEventListener('click', () => {
-          copyToClipboard(formatWhatsApp({ ...collectForm(), id: state.editingId || 'DRAFT' }));
+          const draft = collectForm();
+          const safeDraft = stripSecretFields(draft);
+          copyToClipboard(formatWhatsApp({ ...safeDraft, id: state.editingId || 'DRAFT' }));
         });
 
         $('btnResetForm').addEventListener('click', () => {
@@ -3125,6 +3422,7 @@
         $('navSettings').addEventListener('click', openSettings);
         $('btnCloseSettings').addEventListener('click', () => $('modalSettings').classList.add('hidden'));
         $('btnSettingsLogout').addEventListener('click', async () => {
+          state.secrets = {};
           try { await api('POST', 'logout'); } catch {}
           location.reload();
         });
