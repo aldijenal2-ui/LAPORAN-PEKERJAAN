@@ -2789,33 +2789,56 @@
         }
       }
 
+      // Tampilan yang sama untuk preview dan cetak massal
+      function reportHtml(report) {
+        let html = '<div style="position:relative;min-height:52px;border-bottom:1px solid #ddd;padding-bottom:10px;">';
+        html += '<img src="logo.png" alt="" style="position:absolute;left:0;top:0;width:120px;" onerror="this.remove()" />';
+        html += `<h1 style="font-size:19px;margin:0;padding:18px 125px 0;text-align:center;">${escapeHtml(pdfTitle(report))}</h1></div>`;
+        html += `<p style="text-align:center;font-size:13px;margin:16px 0 20px;">ID: ${escapeHtml(report.id)} &nbsp;|&nbsp; Dibuat: ${escapeHtml(formatDateTimeDisplay(report.createdAt))}</p>`;
+        html += '<table style="min-width:0;width:80%;margin:0 auto;font-size:13px;">';
+        pdfRows(report).forEach(([label, value]) => {
+          const cell = 'border:0;padding:5px 6px;';
+          html += `<tr><td style="${cell}width:42%;font-weight:700;">${escapeHtml(label)}</td><td style="${cell}width:14px;">:</td><td style="${cell}white-space:pre-wrap;word-break:break-word;">${escapeHtml(value)}</td></tr>`;
+        });
+        html += '</table>';
+        if ((report.photos || []).length) {
+          html += '<h3 style="margin-top:18px;font-size:14px;">Foto Dokumentasi</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
+          report.photos.forEach((photo) => {
+            html += `<div style="break-inside:avoid;"><img src="${escapeHtml(photo.dataUrl)}" style="width:100%;max-height:180px;object-fit:contain;border:1px solid #ddd;border-radius:6px;" /><div style="font-size:12px;margin-top:4px;">${escapeHtml(photo.caption || photo.name || 'Foto')}</div></div>`;
+          });
+          html += '</div>';
+        }
+        return html;
+      }
+
+      // Tunggu logo dan foto selesai dimuat sebelum dialog cetak muncul
+      async function printWhenReady() {
+        await Promise.all([...$('printReports').querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+        window.print();
+      }
+
+      // Yang dicetak: laporan yang dicentang; kalau tidak ada, hasil filter/pencarian
+      function reportsToPrint() {
+        const selected = state.reports.filter((report) => state.selectedReportIds.has(report.id));
+        return selected.length ? selected : getFilteredReports();
+      }
+
       function renderPrintReports(perPage) {
         const container = $('printReports');
         container.innerHTML = '';
         container.className = perPage ? 'print-pages' : 'print-combined';
-        if (!state.reports.length) {
+        const reports = reportsToPrint();
+        if (!reports.length) {
           showToast('Tidak ada laporan untuk dicetak.', 'error');
           return false;
         }
-        state.reports.forEach((report) => {
-          const meta = FORMS[report.category];
-          if (!meta) return;
+        if (reports.length > 100 && !window.confirm(`Anda akan mencetak ${reports.length} laporan. Ini bisa lama atau membuat browser macet. Lanjutkan?`)) return false;
+        reports.forEach((report) => {
+          if (!FORMS[report.category]) return;
           const block = document.createElement('article');
           block.className = 'print-report';
-          block.style.cssText = 'font-family:Arial,sans-serif;color:#111;padding:18px 24px;';
-          const title = report.category === 'psb' ? psbReportTitle(report) : meta.label;
-          let html = `<h1 style="font-size:18px;margin:0 0 8px;">${escapeHtml(title)} - ${escapeHtml(report.id)}</h1>`;
-          html += `<p style="margin:0 0 12px;">Dibuat: ${escapeHtml(formatDateTimeDisplay(report.createdAt))}${report.owner ? ` | Pemilik: ${escapeHtml(report.owner)}` : ''}</p>`;
-          meta.fields.forEach((field) => {
-            const value = reportFieldRaw(report, field);
-            if (value) html += `<p style="margin:4px 0;"><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(fieldValue(field, value))}</p>`;
-          });
-          if (report.gps) html += `<p style="margin:4px 0;"><strong>Koordinat GPS:</strong> ${escapeHtml(report.gps)}</p>`;
-          (report.customFields || []).forEach((field) => {
-            html += `<p style="margin:4px 0;"><strong>${escapeHtml(field.label || 'Info')}:</strong> ${escapeHtml(field.value || '-')}</p>`;
-          });
-          if ((report.photos || []).length) html += `<p><strong>Foto:</strong> ${report.photos.length} foto</p>`;
-          block.innerHTML = html;
+          block.style.cssText = 'font-family:Arial,sans-serif;color:#111;padding:8px 12px 24px;';
+          block.innerHTML = reportHtml(report);
           container.appendChild(block);
         });
         return true;
@@ -2868,6 +2891,7 @@
           const img = new Image();
           img.onerror = () => resolve(null);
           img.onload = () => {
+            try {
             const c = document.createElement('canvas');
             c.width = img.naturalWidth;
             c.height = img.naturalHeight;
@@ -2875,14 +2899,48 @@
             ctx.fillStyle = '#fff';
             ctx.fillRect(0, 0, c.width, c.height);
             ctx.drawImage(img, 0, 0);
-            resolve({ w: c.width, h: c.height, bin: atob(c.toDataURL('image/jpeg', 0.85).split(',')[1]) });
+            resolve({ w: c.width, h: c.height, bin: atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]) });
+            } catch { resolve(null); }
           };
           img.src = dataUrl;
         });
       }
 
+      // Judul dan baris isi dipakai bersama oleh PDF dan preview
+      function pdfTitle(report) {
+        if (report.category === 'psb') {
+          const type = String(report.data?.jenisPekerjaan || '').toUpperCase();
+          return `LAPORAN PEKERJAAN ${['MIG', 'DISM'].includes(type) ? type : 'PSB'}`;
+        }
+        if (report.category === 'dist') return 'LAPORAN PEKERJAAN DISTRIBUSI';
+        return `LAPORAN ${FORMS[report.category].label.toUpperCase()}`;
+      }
+
+      function pdfRows(report) {
+        const psbLabels = { teknisi: 'Nama Teknisi', alamat: 'Alamat Pemasangan', odp: 'Nama ODP', redamanOdp: 'Sinyal/Redaman tx/rx' };
+        const rows = [];
+        if (report.category === 'psb') rows.push(['Jenis Pekerjaan', String(report.data?.jenisPekerjaan || 'PSB').toUpperCase()]);
+        FORMS[report.category].fields.forEach((f) => {
+          if (f.secret) return;
+          const raw = reportFieldRaw(report, f);
+          if (!raw) return;
+          // data lama: paket sudah tampil dari kolom tambahan "Paket"
+          if (f.name === 'paketBerlangganan' && !report.data?.paketBerlangganan) return;
+          let value = fieldValue(f, raw);
+          if (f.name === 'password' && !state.showPassword) value = '(disembunyikan)';
+          if (f.type === 'time' && /^\d{1,2}:\d{2}$/.test(value)) value = `${value.replace(':', '.')} WIB`;
+          rows.push([(report.category === 'psb' && psbLabels[f.name]) || f.label, String(value)]);
+        });
+        if (report.gps) {
+          rows.push(['Koordinat GPS', report.gps]);
+          const p = parseCoordsFromText(report.gps);
+          if (p) rows.push(['Google Maps', `https://www.google.com/maps?q=${p.lat},${p.lng}`]);
+        }
+        (report.customFields || []).forEach((c) => rows.push([c.label || 'Info', c.value || '-']));
+        return rows;
+      }
+
       async function buildPdf(report) {
-        const meta = FORMS[report.category];
         const PW = 595, PH = 842, M = 40;
         const pages = [];
         const images = [];
@@ -2896,44 +2954,47 @@
         const rule = () => { page.ops.push(`0.8 G ${M} ${y.toFixed(2)} m ${PW - M} ${y.toFixed(2)} l S 0 G`); };
 
         newPage();
-        y -= 16;
-        write(pdfClean(report.category === 'psb' ? psbReportTitle(report) : report.category === 'dist' ? 'LAPORAN JALUR DISTRIBUSI - BESTARI NETWORK' : `LAPORAN ${meta.label.toUpperCase()}`), M, y, 16, true);
-        y -= 16;
-        write(pdfClean(`ID: ${report.id}  |  Dibuat: ${formatDateTimeDisplay(report.createdAt)}`), M, y, 9, false);
-        y -= 8;
+        const logo = await loadJpeg('logo.png'); // file logo di folder yang sama dengan index.html
+        if (logo) {
+          const w = 95, h = w * logo.h / logo.w;
+          page.imgs.push(images.length);
+          page.ops.push(`q ${w} 0 0 ${h.toFixed(2)} ${M - 15} ${(PH - 22 - h).toFixed(2)} cm /Im${images.length} Do Q`);
+          images.push(logo);
+        }
+        const center = (text, size, bold) => {
+          const t = pdfClean(text);
+          write(t, ((PW - pdfWidth(t, size, bold)) / 2).toFixed(2), y, size, bold);
+        };
+        y = PH - 52;
+        center(pdfTitle(report), 16, true);
+        y -= 18;
         rule();
-        y -= 6;
+        y -= 22;
+        center(`ID: ${report.id}  |  Dibuat: ${formatDateTimeDisplay(report.createdAt)}`, 10, false);
+        y -= 20;
 
         const row = (label, value) => {
-          const keys = pdfWrap(label, 9, 140, true);
-          const vals = pdfWrap(value, 10, PW - 2 * M - 150, false);
+          const keys = pdfWrap(label, 10, 135, true);
+          const vals = pdfWrap(value, 10, PW - M - 325, false);
           const n = Math.max(keys.length, vals.length);
           for (let i = 0; i < n; i++) {
             need(14);
             y -= 14;
-            if (keys[i]) write(keys[i], M, y, 9, true);
+            if (keys[i]) write(keys[i], 140, y, 10, true);
+            if (i === 0) write(':', 298, y, 10, false);
             if (vals[i]) {
-              write(vals[i], M + 150, y, 10, false);
+              write(vals[i], 325, y, 10, false);
               const url = (vals[i].match(/https?:\/\/\S+/) || [])[0];
               // Link dipasang hanya jika URL utuh dalam satu baris
               if (url && String(value).split(/\s+/).includes(url)) {
-                page.links.push({ url, rect: [M + 150, y - 2, PW - M, y + 10] });
+                page.links.push({ url, rect: [325, y - 2, PW - M, y + 10] });
               }
             }
           }
-          y -= 4;
+          y -= 8;
         };
 
-        meta.fields.forEach((f) => {
-          const raw = reportFieldRaw(report, f);
-          if (raw) row(f.label, f.name === 'password' && !state.showPassword ? '(disembunyikan)' : fieldValue(f, raw));
-        });
-        if (report.gps) {
-          row('Koordinat GPS', report.gps);
-          const p = parseCoordsFromText(report.gps);
-          if (p) row('Google Maps', `https://www.google.com/maps?q=${p.lat},${p.lng}`);
-        }
-        (report.customFields || []).forEach((c) => row(c.label || 'Info', c.value || '-'));
+        pdfRows(report).forEach(([label, value]) => row(label, value));
 
         const photos = [];
         for (const p of report.photos || []) {
@@ -3241,26 +3302,7 @@
           const url = URL.createObjectURL(blob);
           state.pdfPreviewUrl = url;
           state.pdfPreviewName = `Laporan-${report.category.toUpperCase()}-${getReportDisplayLabel(report).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kerja'}-${report.id}.pdf`;
-          const meta = FORMS[report.category];
-          let previewHtml = `<h1 style="font-size:22px;margin:0 0 8px;text-align:center;">${escapeHtml(meta.label)}</h1>`;
-          previewHtml += `<p style="text-align:center;color:#475569;margin:0 0 18px;">ID: ${escapeHtml(report.id)} | ${escapeHtml(formatDateTimeDisplay(report.createdAt))}</p>`;
-          meta.fields.forEach((field) => {
-            if (field.secret) return;
-            const value = report.data?.[field.name];
-            if (value) previewHtml += `<p style="margin:7px 0;font-size:14px;"><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(fieldValue(field, value)).replace(/\n/g, '<br>')}</p>`;
-          });
-          if (report.gps) previewHtml += `<p style="margin:7px 0;font-size:14px;"><strong>Koordinat GPS:</strong> ${escapeHtml(report.gps)}</p>`;
-          (report.customFields || []).forEach((field) => {
-            previewHtml += `<p style="margin:7px 0;font-size:14px;"><strong>${escapeHtml(field.label || 'Info')}:</strong> ${escapeHtml(field.value || '-')}</p>`;
-          });
-          if ((report.photos || []).length) {
-            previewHtml += '<h3 style="margin-top:18px;">Foto Dokumentasi</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
-            report.photos.forEach((photo) => {
-              previewHtml += `<div><img src="${escapeHtml(photo.dataUrl)}" style="width:100%;max-height:180px;object-fit:cover;border:1px solid #ddd;border-radius:6px;" /><div style="font-size:12px;margin-top:4px;">${escapeHtml(photo.caption || photo.name || 'Foto')}</div></div>`;
-            });
-            previewHtml += '</div>';
-          }
-          $('pdfPreviewContent').innerHTML = previewHtml;
+          $('pdfPreviewContent').innerHTML = reportHtml(report);
           $('modalPdfPreview').classList.remove('hidden');
         } catch (err) {
           console.error(err);
@@ -3542,15 +3584,18 @@
           else importCsv(file);
           e.target.value = '';
         });
-        $('btnPrintPdf').addEventListener('click', () => $('modalPrint').classList.remove('hidden'));
+        $('btnPrintPdf').addEventListener('click', () => {
+          $('printTitle').textContent = `Cetak / PDF (${reportsToPrint().length} laporan)`;
+          $('modalPrint').classList.remove('hidden');
+        });
         $('btnClosePrint').addEventListener('click', () => $('modalPrint').classList.add('hidden'));
         $('btnPrintPerPage').addEventListener('click', () => {
           $('modalPrint').classList.add('hidden');
-          if (renderPrintReports(true)) setTimeout(() => window.print(), 100);
+          if (renderPrintReports(true)) printWhenReady();
         });
         $('btnPrintOneFile').addEventListener('click', () => {
           $('modalPrint').classList.add('hidden');
-          if (renderPrintReports(false)) setTimeout(() => window.print(), 100);
+          if (renderPrintReports(false)) printWhenReady();
         });
         const closePdfPreview = () => {
           $('modalPdfPreview').classList.add('hidden');
