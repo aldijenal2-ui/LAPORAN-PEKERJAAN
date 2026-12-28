@@ -992,12 +992,22 @@
           return manageCloudUsers({ ...body, id: decodeURIComponent(url.slice('users/'.length)) });
         }
         if (url === 'reports' && method === 'GET') {
-          const rows = await cloudRequest('reports?select=report&order=created_at.desc&limit=1000');
+          // Supabase membatasi 1000 baris per permintaan, jadi diambil bertahap
+          const rows = [];
+          for (let offset = 0; ; offset += 1000) {
+            const page = await cloudRequest(`reports?select=report&order=created_at.desc,id.desc&limit=1000&offset=${offset}`);
+            rows.push(...page);
+            if (page.length < 1000) break;
+          }
           const reports = rows.map((row) => row.report)
             .filter((report) => report && typeof report === 'object')
             .map(stripSecretFields);
           state.reports = reports;
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+          try {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reports));
+          } catch {
+            // penyimpanan browser penuh, data tetap tampil dari cloud
+          }
           return reports;
         }
         if (url === 'reports' && method === 'POST') {
@@ -1069,7 +1079,7 @@
       async function refreshReports() {
         state.reports = await api('GET', 'reports');
         updateCloudSyncStatus('Sinkron cloud aktif');
-          updateHomeSummary();
+        updateHomeSummary();
         if (!$('devPanel').classList.contains('hidden')) renderDevPanel();
       }
 
@@ -2056,10 +2066,17 @@
           return;
         }
 
+        // Tampilkan 50 laporan per halaman
+        const pageKey = `${state.devFilter}|${state.devSearch}|${state.devView}`;
+        if (state.pageKey !== pageKey) { state.pageKey = pageKey; state.devPage = 1; }
+        const totalPages = Math.ceil(filtered.length / 50);
+        state.devPage = Math.min(Math.max(state.devPage || 1, 1), totalPages);
+        const visible = filtered.slice((state.devPage - 1) * 50, state.devPage * 50);
+
         if (state.devView === 'cards') {
           const list = document.createElement('div');
           list.className = 'report-list';
-          filtered.forEach((r) => {
+          visible.forEach((r) => {
             const meta = FORMS[r.category];
             if (!meta) return;
 
@@ -2163,7 +2180,7 @@
           container.appendChild(list);
         } else {
           ['psb', 'mnt', 'dist', 'cctv'].forEach((cat) => {
-            const items = filtered.filter((r) => r.category === cat);
+            const items = visible.filter((r) => r.category === cat);
             if (items.length === 0) return;
             const meta = FORMS[cat];
 
@@ -2240,6 +2257,28 @@
             block.appendChild(wrap);
             container.appendChild(block);
           });
+        }
+        if (totalPages > 1) {
+          const pager = document.createElement('div');
+          pager.className = 'loc-tools no-print';
+          pager.style.cssText = 'justify-content:center;align-items:center;margin-top:16px;';
+          const button = (label, target) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-outline btn-sm';
+            b.textContent = label;
+            b.disabled = target < 1 || target > totalPages;
+            b.addEventListener('click', () => {
+              state.devPage = target;
+              renderDevPanel();
+              $('devPanel').scrollTop = 0;
+            });
+            return b;
+          };
+          const info = document.createElement('span');
+          info.textContent = `Halaman ${state.devPage} dari ${totalPages} (${filtered.length} laporan)`;
+          pager.append(button('Sebelumnya', state.devPage - 1), info, button('Berikutnya', state.devPage + 1));
+          container.appendChild(pager);
         }
         container.querySelectorAll('.report-select-checkbox').forEach((checkbox) => {
           checkbox.addEventListener('change', () => {
@@ -3271,7 +3310,7 @@
               if (!$('devPanel').classList.contains('hidden')) renderDevPanel();
             }
           }).catch((error) => updateCloudSyncStatus(error.message));
-        }, 30000);
+        }, 300000);
 
         // Navigasi
         $('btnBrandHome').addEventListener('click', () => navigateTo('home'));
