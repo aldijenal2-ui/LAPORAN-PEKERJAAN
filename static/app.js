@@ -1,4 +1,4 @@
-(function () {
+    (function () {
       'use strict';
 
       const SAMPLE_COORDS = '-6.597147, 106.806039';
@@ -2944,6 +2944,11 @@
           // data lama: paket sudah tampil dari kolom tambahan "Paket"
           if (f.name === 'paketBerlangganan' && !report.data?.paketBerlangganan) return;
           let value = fieldValue(f, raw);
+          // "Lainnya" hanya nama opsi: tampilkan isian teknisinya saja
+          if (f.type === 'checks') {
+            value = String(value).split('\n').map((item) => item.replace(/^Lainnya(:\s*|$)/, '')).filter(Boolean).join('\n');
+            if (!value) return;
+          }
           if (f.name === 'password' && !state.showPassword) value = '(disembunyikan)';
           if (f.type === 'time' && /^\d{1,2}:\d{2}$/.test(value)) value = `${value.replace(':', '.')} WIB`;
           rows.push([(report.category === 'psb' && psbLabels[f.name]) || f.label, String(value)]);
