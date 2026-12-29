@@ -1,4 +1,4 @@
-    (function () {
+(function () {
       'use strict';
 
       const SAMPLE_COORDS = '-6.597147, 106.806039';
@@ -864,7 +864,7 @@
         }
         const allowed = legacyReports.filter((report) =>
           ['psb', 'mnt', 'dist', 'cctv'].includes(report.category) &&
-          (user.role === 'admin' || report.category === user.dashboard)
+          (user.role === 'admin' || report.category === user.dashboard || (user.dashboard === 'all' && report.category !== 'cctv'))
         );
         const rows = allowed.map((report) => {
           const id = report.id || generateId();
@@ -890,7 +890,7 @@
           localStorage.removeItem(LOCAL_REPORT_BACKUP_KEY);
         } else {
           const pendingReports = legacyReports.filter((report) =>
-            ['psb', 'mnt', 'dist', 'cctv'].includes(report.category) && report.category !== user.dashboard
+            ['psb', 'mnt', 'dist', 'cctv'].includes(report.category) && report.category !== user.dashboard && !(user.dashboard === 'all' && report.category !== 'cctv')
           );
           if (pendingReports.length) {
             localStorage.setItem(LOCAL_REPORT_BACKUP_KEY, JSON.stringify(pendingReports));
@@ -1157,6 +1157,7 @@
       function applyDashboardAccess(user) {
         const isAdmin = user.role === 'admin';
         const dashboard = user.dashboard || 'psb';
+        const categories = dashboard === 'all' ? ['psb', 'mnt', 'dist'] : [dashboard];
         [
           ['psb', 'navPsb', 'cardOpenPsb'],
           ['mnt', 'navMnt', 'cardOpenMnt'],
@@ -1165,7 +1166,7 @@
         ].forEach(([category, navId, cardId]) => {
           const nav = $(navId);
           const card = $(cardId);
-          const allowed = !isAdmin && dashboard === category;
+          const allowed = !isAdmin && categories.includes(category);
           nav?.classList.toggle('hidden', !allowed);
           card?.classList.toggle('hidden', !allowed);
         });
@@ -1205,10 +1206,11 @@
           summary?.classList.remove('hidden');
         }
         if (!isAdmin) {
-          state.allowedCategory = dashboard;
-          state.devFilter = dashboard;
-          if (state.activeForm !== 'home' && state.activeForm !== dashboard) {
-            navigateTo(dashboard);
+          state.allowedCategory = categories;
+          state.devFilter = categories.length > 1 ? 'all' : categories[0];
+          $('devFilterPills').querySelectorAll('.filter-pill').forEach((pill) => pill.classList.toggle('active', pill.dataset.filter === state.devFilter));
+          if (state.activeForm !== 'home' && !categories.includes(state.activeForm)) {
+            navigateTo('home');
           }
         } else {
           state.allowedCategory = null;
@@ -1231,7 +1233,7 @@
             const dashboard = document.createElement('select');
             dashboard.className = 'input';
             dashboard.style.width = '190px';
-            [['psb', 'PSB / MIG / DISM'], ['mnt', 'Maintenance'], ['dist', 'Distribusi'], ['cctv', 'CCTV / BAST']].forEach(([value, label]) => {
+            [['psb', 'PSB / MIG / DISM'], ['mnt', 'Maintenance'], ['dist', 'Distribusi'], ['cctv', 'CCTV / BAST'], ['all', 'PSB + Maintenance + Distribusi']].forEach(([value, label]) => {
               const option = document.createElement('option');
               option.value = value;
               option.textContent = label;
@@ -1241,8 +1243,9 @@
             dashboard.addEventListener('change', async () => {
               try {
                 await api('PUT', 'users/' + u.id, { action: 'dashboard', dashboard: dashboard.value });
+                u.dashboard = dashboard.value;
                 showToast('Dashboard akun diperbarui.', 'success');
-              } catch (err) { report_error(err); }
+              } catch (err) { dashboard.value = u.dashboard || 'psb'; report_error(err); }
             });
             row.appendChild(dashboard);
           }
@@ -1603,7 +1606,7 @@
       }
 
       function navigateTo(view, existingReport = null) {
-        if (state.allowedCategory && view !== 'home' && view !== state.allowedCategory) return;
+        if (state.allowedCategory && view !== 'home' && !state.allowedCategory.includes(view)) return;
         state.activeForm = view;
         updateHeaderNav(view);
         if (view === 'home') {
@@ -2026,7 +2029,7 @@
       function getFilteredReports() {
         const q = state.devSearch.trim().toLowerCase();
         return state.reports.filter((r) => {
-          if (state.allowedCategory && r.category !== state.allowedCategory) return false;
+          if (state.allowedCategory && !state.allowedCategory.includes(r.category)) return false;
           if (state.devFilter !== 'all' && r.category !== state.devFilter) return false;
           if (!q) return true;
           const hay = [
