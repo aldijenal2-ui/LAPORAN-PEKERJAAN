@@ -1,4 +1,4 @@
-    (function () {
+(function () {
       'use strict';
 
       const SAMPLE_COORDS = '-6.597147, 106.806039';
@@ -2371,19 +2371,68 @@
         reader.readAsText(file);
       }
 
-      function exportCsv() {
-        // Awalan tanda kutip mencegah isian dijalankan sebagai rumus di Excel
-        const safe = (v) => String(v ?? '').replace(/^(\s*[=+\-@])/, "'$1");
-        const esc = (v) => `"${safe(v).replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
-        const header = ['Lokasi / Alamat', 'Kategori', 'Dibuat', 'GPS', 'Data JSON', 'Kolom Kustom JSON', 'Jumlah Foto'];
-        const rows = state.reports.map((r) => {
-          const meta = FORMS[r.category];
-          const dataJson = JSON.stringify(r.data || {});
-          const customJson = JSON.stringify(r.customFields || []);
-          return [getReportLocation(r), r.category, r.createdAt || '', r.gps || '', dataJson, customJson, (r.photos || []).length].map(esc).join(',');
+      // Satu sheet per divisi, satu kolom per isian formulir
+      function buildSheet(category) {
+        const fields = FORMS[category].fields.filter((f) => !f.secret);
+        const reports = state.reports.filter((r) => r.category === category);
+        const skip = ['Sheet', 'Nomor Excel'];
+        const extras = [...new Set(reports.flatMap((r) => (r.customFields || []).map((c) => c.label || 'Info')))]
+          .filter((label) => !skip.includes(label));
+        const header = ['No', ...fields.map((f) => (f.group ? `${f.group} - ${f.label}` : f.label)), ...extras, 'Koordinat GPS', 'Jumlah Foto', 'Dibuat', 'Dibuat Oleh', 'ID Laporan'];
+        const rows = reports.map((r, index) => [
+          index + 1,
+          ...fields.map((f) => {
+            const raw = reportFieldRaw(r, f);
+            if (!raw) return '';
+            if (f.name === 'password' && !state.showPassword) return '(disembunyikan)';
+            let value = String(fieldValue(f, raw));
+            if (f.type === 'checks') value = value.split('\n').map((item) => item.replace(/^Lainnya(:\s*|$)/, '')).filter(Boolean).join(', ');
+            return value.slice(0, 32000);
+          }),
+          ...extras.map((label) => (r.customFields || []).filter((c) => (c.label || 'Info') === label).map((c) => c.value).join(', ')),
+          r.gps || '',
+          (r.photos || []).length,
+          formatDateTimeDisplay(r.createdAt),
+          r.owner || '',
+          r.id
+        ]);
+        const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
+        sheet['!cols'] = header.map((title, i) => ({ wch: i === 0 ? 5 : Math.min(40, Math.max(14, String(title).length + 2)) }));
+        sheet['!autofilter'] = { ref: sheet['!ref'] };
+        return { sheet, count: reports.length };
+      }
+
+      function downloadExcel(categories, name) {
+        if (!window.XLSX) return showToast('Pembuat file Excel belum tersedia.', 'error');
+        const book = XLSX.utils.book_new();
+        let total = 0;
+        categories.forEach((category) => {
+          const { sheet, count } = buildSheet(category);
+          if (!count) return;
+          total += count;
+          XLSX.utils.book_append_sheet(book, sheet, { psb: 'PSB', mnt: 'Maintenance', dist: 'Distribusi', cctv: 'CCTV' }[category]);
         });
-        downloadBlob(`laporan-pekerjaan-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [header.map(esc).join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
-        showToast('Excel (CSV) berhasil diekspor.', 'success');
+        if (!total) return showToast('Belum ada laporan untuk divisi ini.', 'error');
+        XLSX.writeFile(book, `laporan-${name}-${nowLocalDateTime().slice(0, 10)}.xlsx`);
+        showToast(`${total} laporan diekspor ke Excel.`, 'success');
+      }
+
+      function exportCsv() {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay no-print';
+        overlay.innerHTML = '<div class="modal-box"><div class="modal-header"><h3>Export Excel</h3><button type="button" class="btn btn-outline btn-sm">&times;</button></div><div class="modal-body"></div></div>';
+        overlay.querySelector('.modal-header button').addEventListener('click', () => overlay.remove());
+        const all = ['psb', 'mnt', 'dist', 'cctv'];
+        [['PSB / MIG / DISM', ['psb'], 'psb'], ['Maintenance', ['mnt'], 'maintenance'], ['Distribusi', ['dist'], 'distribusi'], ['CCTV / BAST', ['cctv'], 'cctv'], ['Semua (1 file, sheet terpisah)', all, 'semua']].forEach(([label, categories, name]) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn-outline';
+          const count = state.reports.filter((r) => categories.includes(r.category)).length;
+          button.textContent = `${label} (${count})`;
+          button.addEventListener('click', () => { overlay.remove(); downloadExcel(categories, name); });
+          overlay.querySelector('.modal-body').appendChild(button);
+        });
+        document.body.appendChild(overlay);
       }
 
       function parseCsv(text) {
