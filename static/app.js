@@ -340,7 +340,7 @@
           '',
           'HASIL PEKERJAAN',
           `User Management: ${v('username')}`,
-          `Password: ${state.showPassword || !password ? password : '(disembunyikan)'}`,
+          `Password: ${password}`,
           `Download: ${v('speedtestDownload')}`,
           `Upload: ${v('speedtestUpload')}`,
           ...(!report.data?.speedtestDownload && !report.data?.speedtestUpload && report.data?.speedtest
@@ -1712,12 +1712,12 @@
             row.appendChild(wrap);
           } else {
             const inp = document.createElement('input');
-            inp.type = f.secret ? 'password' : f.type;
+            inp.type = f.secret ? 'text' : f.type;
             inp.className = 'input';
             inp.id = `f_${f.name}`;
             inp.placeholder = f.placeholder || '';
             inp.value = val;
-            if (f.secret) inp.autocomplete = 'new-password';
+            if (f.secret) inp.autocomplete = 'off';
             if (f.required) inp.required = true;
             row.appendChild(inp);
 
@@ -2384,7 +2384,6 @@
           ...fields.map((f) => {
             const raw = reportFieldRaw(r, f);
             if (!raw) return '';
-            if (f.name === 'password' && !state.showPassword) return '(disembunyikan)';
             let value = String(fieldValue(f, raw));
             if (f.type === 'checks') value = value.split('\n').map((item) => item.replace(/^Lainnya(:\s*|$)/, '')).filter(Boolean).join(', ');
             return value.slice(0, 32000);
@@ -2998,7 +2997,6 @@
             value = String(value).split('\n').map((item) => item.replace(/^Lainnya(:\s*|$)/, '')).filter(Boolean).join('\n');
             if (!value) return;
           }
-          if (f.name === 'password' && !state.showPassword) value = '(disembunyikan)';
           if (f.type === 'time' && /^\d{1,2}:\d{2}$/.test(value)) value = `${value.replace(':', '.')} WIB`;
           rows.push([(report.category === 'psb' && psbLabels[f.name]) || f.label, String(value)]);
         });
@@ -3287,86 +3285,273 @@
           ${ranked.length ? `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="font-size:14px;">Performa Teknisi</h3><span style="font-size:12px;color:#64748b;">Teraktif: <strong>${escapeHtml(topName)}</strong> (${topItem.total})</span></div><div class="table-wrap"><table><thead><tr><th>Teknisi</th><th>PSB</th><th>Maintenance</th><th>Distribusi</th><th>Total</th><th>Dominan</th></tr></thead><tbody>${rows}</tbody></table></div></div>` : '<div class="empty-state">Tidak ada data pada periode yang dipilih.</div>'}`;
       }
 
-      function printBast(report) {
-        if (!Object.prototype.hasOwnProperty.call(state.secrets, report.id) &&
-            !window.confirm('Kredensial tidak tersimpan dan tidak tersedia pada sesi ini. Tetap cetak BAST dengan lampiran kredensial kosong?')) return;
+      /* =========================================================
+         PDF CCTV: isian ditulis di atas formulir asli (cctv-template.js)
+         Koordinat dalam satuan point, dihitung dari sudut kiri atas halaman A4.
+         ========================================================= */
+      function cctvOverlay(report, data) {
+        const pages = [[], []];
+        const overflow = [];
+        let p = pages[0];
+        const val = (key) => pdfClean(data[key] || '').trim();
+        const white = (x1, top, x2, bottom) => p.push({ t: 'rect', x: x1, y: top, w: x2 - x1, h: bottom - top });
+        const line = (x1, y1, x2, y2, width = 1) => p.push({ t: 'line', x1, y1, x2, y2, width });
+        const put = (text, x, y, size) => p.push({ t: 'text', text, x, y, size });
+        // Teks di dalam sel: mengecil, lalu jadi dua baris; sisanya pindah ke halaman catatan
+        const cell = (text, x1, top, x2, bottom, label) => {
+          text = pdfClean(text).replace(/\s*\n\s*/g, ' ').trim();
+          if (!text) return;
+          const max = x2 - x1 - 8;
+          let size = 7.6;
+          while (size > 6 && pdfWidth(text, size) > max) size -= 0.2;
+          const mid = (top + bottom) / 2;
+          if (pdfWidth(text, size) <= max) return put(text, x1 + 4, mid + size * 0.36, size);
+          size = 5.4;
+          const lines = pdfWrap(text, size, max);
+          if (lines.length > 2) {
+            overflow.push([label || 'Isian', text]);
+            lines[1] = `${lines[1].slice(0, -18)}... (lihat lampiran)`;
+          }
+          lines.slice(0, 2).forEach((t, i) => put(t, x1 + 4, lines.length > 1 ? mid - 1 + i * 5.6 : mid + 2, size));
+        };
+        // Mengisi bagian bergaris bawah (_____); kalau kosong, garis aslinya dibiarkan
+        const blank = (text, x1, x2, top) => {
+          text = pdfClean(text).replace(/\n/g, ' ').trim();
+          if (!text) return;
+          let size = 7.6;
+          while (size > 3.5 && pdfWidth(text, size) > x2 - x1) size -= 0.2;
+          white(x1 - 0.3, top - 0.5, x2 + 0.3, top + 9.3);
+          put(text, x1 + (x2 - x1 - pdfWidth(text, size)) / 2, top + 6.4, size);
+          line(x1, top + 8, x2, top + 8, 0.4);
+        };
+        const check = (key, option, x, top) => {
+          if (!String(data[key] || '').split('\n').includes(option)) return;
+          line(x + 1, top + 3.2, x + 2.6, top + 4.9, 1.1);
+          line(x + 2.6, top + 4.9, x + 5.2, top + 1.2, 1.1);
+        };
+        const [yy, mm, dd] = String(data.tanggal || '').split('-');
+        const longDate = dd ? new Date(`${data.tanggal}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        const signDate = () => {
+          if (!longDate) return;
+          const text = pdfClean(`${data.lokasiTtd || 'Sukamakmur'}, ${longDate}`);
+          white(300, 722.5 - (p === pages[1] ? 77.2 : 0), 562, 734 - (p === pages[1] ? 77.2 : 0));
+          put(text, 561 - pdfWidth(text, 7.8), (p === pages[1] ? 653 : 730.2), 7.8);
+        };
+        const noSpk = (x1, x2, top) => {
+          if (!val('noSpk')) return;
+          white(x1 + 0.4, top - 0.5, x2 + 1.5, top + 10.6);
+          cell(val('noSpk'), x1 - 4, top - 1, x2 + 4, top + 9);
+        };
 
-        const data = { ...(report.data || {}), ...(state.secrets[report.id] || {}) };
-        const value = (key) => escapeHtml(data[key] || '');
-        const blank = (key, length = 6) => data[key] ? `<u>${value(key)}</u>` : '_'.repeat(length);
-        const box = (key, option) => String(data[key] || '').split('\n').includes(option) ? '&#9745;' : '&#9744;';
-        const boxes = (key, options) => options.map((option) => `${box(key, option)} ${option}`).join(' &nbsp; ');
-        const date = data.tanggal ? data.tanggal.split('-').reverse().join(' / ') : '_____ / _____ / 20____';
-        const longDate = data.tanggal
-          ? new Date(`${data.tanggal}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-          : '_____ ______________ 20____';
-        const keyValueTable = (rows) => `<table class="kv">${rows.map(([key, cell]) => `<tr><th>${key}</th><td>${cell}</td></tr>`).join('')}</table>`;
-        const gridTable = (headings, rows) => `<table><tr>${headings.map((heading) => `<th class="h">${heading}</th>`).join('')}</tr>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table>`;
-        const heading = (title, subtitle) => `<div class="kop"><div class="brand"><strong>BESTARI NETWORK</strong><span>Connecting Our Life &bull; bestarinetwork.com</span></div><div class="judul"><b>${title}</b><span>${subtitle}</span></div></div>`;
-        const signature = (left, right) => `<p class="tempat">${value('lokasiTtd') || 'Lokasi'}, ${longDate}</p><div class="ttd"><div><b>${left}</b><i></i>Nama Jelas &amp; Tanda Tangan</div><div><b>${right}</b><i></i>Bestari Network</div></div>`;
-        const extra = (report.customFields || []).map((field) => `<br>${escapeHtml(field.label || 'Info')}: ${escapeHtml(field.value || '-')}`).join('');
-        const channels = (count) => Array.from({ length: count }, (_, index) => index + 1);
+        // ---------- Halaman 1 ----------
+        noSpk(123.8, 229, 73.6);
+        blank(dd, 391.2, 414, 73.6); blank(mm, 420.8, 443.6, 73.6);
+        if (yy) blank(yy.slice(2), 459.6, 477.8, 73.6);
+        blank(val('teknisi'), 137.1, 223.7, 87.8);
+        blank(val('teknisi2'), 137.1, 223.7, 97.6);
+        blank(val('noHpTeknisi'), 391.2, 477.8, 92.3);
+        blank(val('jamSelesai').replace(':', '.'), 484.6, 521.1, 92.3);
 
-        let html = `<section class="lembar">${heading('FORMULIR INSTALASI, KONFIGURASI &amp; BAST CCTV', 'Berita Acara Serah Terima &amp; Dokumentasi Teknis Lapangan')}
-          <table class="kv"><tr><th>No. Formulir / SPK</th><td>${data.noSpk ? value('noSpk') : 'BN/CCTV/_______/20____'}</td><th>Tanggal Instalasi</th><td>${date}</td></tr>
-          <tr><th>Teknisi Bertugas</th><td>1. ${value('teknisi')}<br>2. ${value('teknisi2')}</td><th>No. HP / Jam Selesai</th><td>${blank('noHpTeknisi', 14)} / ${blank('jamSelesai')} WIB</td></tr></table>
-          <h4>A. INFORMASI KLIEN / PELANGGAN</h4>
-          ${keyValueTable([['Nama Klien / Instansi', value('namaPelanggan')], ['Alamat Pemasangan', value('alamat')], ['Nama PIC (Penanggung Jawab)', value('pic')], ['No. WA/HP', value('noPic')]])}
-          <h4>B. INVENTARIS PERANGKAT UTAMA (DVR / NVR &amp; HDD)</h4>
-          ${gridTable(['Perangkat', 'Merk &amp; Tipe / Model', 'Kapasitas', 'Serial Number (S/N)'], [['DVR / NVR', 'dvr', 'CH'], ['Hard Disk (HDD)', 'hdd', ''], ['Power Supply / PoE', 'psu', ''], ['UPS / Rack (Opsional)', 'ups', '']].map(([title, key, unit]) => [title, value(`${key}Merk`), `${value(`${key}Kap`)} ${unit}`, value(`${key}Sn`)]))}
-          <h4>C. DAFTAR KAMERA &amp; PEMETAAN TITIK (CHANNEL MAPPING)</h4>
-          ${gridTable(['CH', 'Jenis (In / Out)', 'Merk / Tipe &amp; Resolusi', 'Serial Number (S/N)', 'Lokasi / Titik Pemasangan'], channels(8).map((number) => [number, value(`cam${number}Jenis`), value(`cam${number}Merk`), value(`cam${number}Sn`), value(`cam${number}Lokasi`)]))}
-          <h4>D. KREDENSIAL AKSES &amp; KEAMANAN (RAHASIA)</h4>
-          <p>Rincian kredensial diserahkan kepada Pemilik / PIC pada lampiran terpisah.</p>
-          <h4>E. KONFIGURASI JARINGAN &amp; SISTEM</h4>
-          ${keyValueTable([['Metode &amp; IP Lokal DVR/NVR', `${boxes('metodeIp', ['DHCP', 'Static IP'])} | IP: ${blank('ip', 15)} | GW: ${blank('gateway', 15)}`],
-            ['Subnet / Port Forwarding', `Subnet: ${blank('subnet', 15)} | HTTP: ${blank('portHttp')} Server: ${blank('portServer')} RTSP: ${blank('portRtsp')}`],
-            ['Mode Perekaman &amp; Durasi', `${boxes('modeRekam', ['Continuous (24 Jam)', 'Motion Detection', 'Schedule'])} | Est. Simpan: &plusmn; ${blank('estSimpan')} Hari`],
-            ['Waktu &amp; Fitur Tambahan', boxes('fitur', ['WIB / NTP Sesuai', 'Dual Light / Smart Hybrid', 'Two-Way Audio', 'Human Detection'])]])}
-          <h4>F. INFRASTRUKTUR &amp; CATATAN TEKNIS LAPANGAN</h4>
-          ${keyValueTable([['Material Kabel Terpakai', `Coaxial / LAN: &plusmn; ${blank('kabelLan')} m | Kabel Listrik: &plusmn; ${blank('kabelListrik')} m | Pipa Conduit: ${blank('conduit')} btg`], ['Catatan lapangan', value('catatan') + extra]])}
-          <h4>G. CHECKLIST UJI FUNGSI (QUALITY CONTROL)</h4>
-          ${gridTable(['No', 'Item Pemeriksaan', 'OK', 'Tidak', 'Catatan'], QC_ITEMS.map((item, index) => [index + 1, escapeHtml(item), box(`qc${index + 1}`, 'OK'), box(`qc${index + 1}`, 'Tidak'), value(`qc${index + 1}Note`)]))}
-          <h4>H. PERNYATAAN SERAH TERIMA (BAST)</h4>
-          <p>Dengan ini menyatakan bahwa pekerjaan instalasi dan konfigurasi perangkat CCTV oleh tim teknisi <b>Bestari Network</b> telah selesai dilaksanakan dengan baik, seluruh perangkat berfungsi normal sesuai hasil uji fungsi di atas, serta kredensial akses (username, password, dan verification code) telah diserahkan sepenuhnya kepada pihak Klien.</p>
-          ${signature('Pihak Klien / Penerima,', 'Teknisi Pelaksana,')}</section>`;
+        cell(val('namaPelanggan'), 181.5, 123.7, 560, 137.2, 'Nama Klien');
+        cell(val('alamat'), 181.5, 138, 560, 151.5, 'Alamat Pemasangan');
+        cell(val('pic'), 181.5, 151.5, 360.7, 165, 'Nama PIC');
+        cell(val('noPic'), 434.2, 151.5, 560, 165, 'No. WA/HP PIC');
 
-        html += `<section class="lembar">${heading('LAMPIRAN KREDENSIAL AKSES &amp; KEAMANAN', 'Dokumen Rahasia Khusus Pemilik / PIC Sistem CCTV')}
-          <p class="awas"><b>PERHATIAN - DOKUMEN RAHASIA:</b> Lembar ini memuat informasi akses penuh ke sistem CCTV Anda. Simpan di tempat yang aman dan jangan bagikan kata sandi atau kode verifikasi kepada pihak yang tidak berkepentingan. Kredensial tidak disimpan di aplikasi setelah sesi ini.</p>
-          <h4>1. IDENTITAS SISTEM &amp; KLIEN</h4>
-          ${keyValueTable([['Nama Klien / Instansi', value('namaPelanggan')], ['No. Formulir / SPK', `${value('noSpk')} | Tanggal Serah Terima: ${date}`], ['Merk / Tipe DVR / NVR', value('dvrMerk')], ['Serial Number (S/N)', value('dvrSn')]])}
-          <h4>2. AKSES PERANGKAT LOKAL (DVR / NVR / MONITOR)</h4>
-          ${keyValueTable([['Username Admin', value('userAdmin')], ['Password Admin', value('passAdmin')], ['Username Operator (Jika Ada)', value('userOp')], ['Password Operator (Jika Ada)', value('passOp')],
-            ['Pola Kunci Layar (Pattern)', `<span class="pola">${polaSvg(parsePola(data.pola), 96)}</span> ${data.pola ? 'Angka = urutan, panah = arah pola.' : 'Beri nomor atau panah pada titik sesuai urutan pola.'}`], ['Email / No. HP Pemulihan', value('pemulihan')]])}
-          <h4>3. AKSES APLIKASI MOBILE / CLOUD (ONLINE VIEW)</h4>
-          ${keyValueTable([['Nama Aplikasi', `${boxes('namaApp', ['Hik-Connect', 'DMSS', 'XMEye', 'Lainnya'])}: ${value('appLain')}`], ['Akun (Email / No. HP)', value('akunApp')], ['Password Akun Aplikasi', value('passApp')], ['Verification / Encryption Code', value('kodeVerif')], ['IP Lokal DVR / NVR', `${value('ip')} | Port HTTP/Server: ${value('portHttp')} / ${value('portServer')}`]])}
-          <h4>4. PERTANYAAN KEAMANAN</h4>
-          ${keyValueTable([['Pertanyaan 1', value('tanya1')], ['Jawaban 1', value('jawab1')], ['Pertanyaan 2', value('tanya2')], ['Jawaban 2', value('jawab2')]])}
-          <h4>5. DAFTAR PERANGKAT YANG MENDAPAT AKSES BERBAGI</h4>
-          ${gridTable(['No', 'Nama Pengguna', 'Akun (Email / No. HP)', 'Hak Akses (Live / Playback)'], channels(3).map((number) => [number, value(`share${number}Nama`), value(`share${number}Akun`), value(`share${number}Hak`)]))}
-          <h4>6. PANDUAN SINGKAT KEAMANAN UNTUK PEMILIK</h4>
-          <ul><li>Ganti kata sandi secara berkala (minimal setiap 6 bulan sekali).</li><li>Untuk berbagi akses, gunakan fitur <b>Share Device</b> pada aplikasi dan jangan berikan kata sandi Admin utama.</li><li>Jika lupa kata sandi, gunakan email pemulihan atau jawaban pertanyaan keamanan. Bila masih terkendala, hubungi layanan teknis <b>Bestari Network</b>.</li></ul>
-          ${signature('Diterima Oleh (Pemilik / PIC),', 'Diserahkan Oleh (Teknisi),')}</section>`;
+        [['dvr', 192.7, 205.5], ['hdd', 205.5, 219], ['psu', 219, 231.7], ['ups', 231.7, 244.5]].forEach(([k, top, bottom]) => {
+          cell(val(`${k}Merk`), 160.5, top, 318, bottom, `${k.toUpperCase()} Merk`);
+          cell(val(`${k}Sn`), 402.7, top, 560, bottom, `${k.toUpperCase()} S/N`);
+        });
+        blank(val('dvrKap').replace(/\s*ch$/i, ''), 322.1, 344.8, 193.6);
+        const hdd = val('hddKap');
+        if (hdd) { white(319, 206.3, 401.8, 218.2); cell(hdd, 318, 205.5, 402.7, 219, 'Kapasitas HDD'); }
+        const psu = val('psuKap');
+        if (psu) { white(319, 219.8, 401.8, 231); cell(psu, 318, 219, 402.7, 231.7, 'Kapasitas PSU'); }
+        cell(val('upsKap'), 318, 231.7, 402.7, 244.5, 'Kapasitas UPS');
 
-        if ((report.photos || []).length) {
-          html += `<section class="lembar">${heading('DOKUMENTASI FOTO', value('namaPelanggan'))}<div class="foto">${report.photos.map((photo) => `<figure><img src="${escapeHtml(photo.dataUrl)}" alt=""><figcaption>${escapeHtml(photo.caption || photo.name)}</figcaption></figure>`).join('')}</div></section>`;
+        const rows = [272.2, 285.7, 298.5, 311.2, 324.7, 337.5, 350.2, 363.7, 376.5];
+        for (let n = 1; n <= 8; n++) {
+          [['Jenis', 65.2, 160.5], ['Merk', 160.5, 286.5], ['Sn', 286.5, 413.2], ['Lokasi', 413.2, 560]]
+            .forEach(([k, x1, x2]) => cell(val(`cam${n}${k}`), x1, rows[n - 1], x2, rows[n], `Kamera CH ${n} ${k}`));
         }
 
-        const container = $('printReports');
-        container.className = 'bast';
-        container.innerHTML = html;
-        window.addEventListener('afterprint', () => {
-          container.innerHTML = '';
-          container.className = '';
-          delete state.secrets[report.id];
-        }, { once: true });
-        setTimeout(() => window.print(), 200);
+        cell(val('userAdmin'), 190.5, 390.7, 314.2, 404.2, 'Username Admin');
+        cell(val('passAdmin'), 418.5, 390.7, 560, 404.2, 'Password Admin');
+        cell(parsePola(data.pola).join(' - '), 190.5, 404.2, 314.2, 417.7);
+        cell(val('kodeVerif'), 418.5, 404.2, 560, 417.7, 'Verification Code');
+        cell(val('pemulihan'), 190.5, 418.5, 560, 431.2, 'Pemulihan');
+        cell(val('akunApp'), 190.5, 432, 560, 445.5, 'Akun Aplikasi');
+        const shared = (n) => [val(`share${n}Nama`), val(`share${n}Akun`)].filter(Boolean).join(' - ');
+        blank(shared(1), 204.4, 336.6, 447.1);
+        blank(shared(2), 354.8, 486.9, 447.1);
+
+        check('metodeIp', 'DHCP', 186.4, 476.6); check('metodeIp', 'Static IP', 224.6, 476.6);
+        const octets = (key, xs, top) => val(key) && val(key).split('.').slice(0, 4).forEach((part, i) => blank(part, xs[i], xs[i] + 18.2, top));
+        octets('ip', [291.2, 316.3, 341.3, 366.4], 474.1);
+        octets('gateway', [419.3, 444.4, 469.4, 494.5], 474.1);
+        octets('subnet', [218.7, 243.7, 268.8, 293.8], 488.3);
+        blank(val('portHttp'), 354.2, 381.6, 488.3); blank(val('portServer'), 416.7, 444, 488.3); blank(val('portRtsp'), 475.4, 502.7, 488.3);
+        check('modeRekam', 'Continuous (24 Jam)', 186.4, 504.4); check('modeRekam', 'Motion Detection', 278.6, 504.4); check('modeRekam', 'Schedule', 356.6, 504.4);
+        blank(val('estSimpan'), 473.3, 496.1, 501.8);
+        [['WIB / NTP Sesuai', 186.4], ['Dual Light / Smart Hybrid', 268.9], ['Two-Way Audio', 376.9], ['Human Detection', 449.6]]
+          .forEach(([option, x]) => check('fitur', option, x, 517.9));
+
+        blank(val('kabelLan'), 247.3, 274.7, 543.1); blank(val('kabelListrik'), 355.5, 382.8, 543.1); blank(val('conduit'), 459.2, 486.5, 543.1);
+        const notes = [val('catatan'), ...(report.customFields || []).map((f) => `${f.label || 'Info'}: ${f.value || '-'}`)].filter(Boolean).join('; ');
+        cell(notes, 238, 558, 560, 572, 'Catatan lapangan');
+
+        const qc = [601.5, 614.2, 627, 640.5, 653.2, 666, 679.5];
+        for (let n = 1; n <= 6; n++) {
+          check(`qc${n}`, 'OK', 355.1, qc[n - 1] + 3.4); check(`qc${n}`, 'Tidak', 394.9, qc[n - 1] + 3.4);
+          cell(val(`qc${n}Note`), 418.5, qc[n - 1], 560, qc[n], `Catatan QC ${n}`);
+        }
+        signDate();
+
+        // ---------- Halaman 2: lampiran kredensial ----------
+        p = pages[1];
+        cell(val('namaPelanggan'), 202.5, 126, 560, 141, 'Nama Klien');
+        noSpk(204.8, 310, 143.3);
+        blank(dd, 412.6, 435.4, 143.3); blank(mm, 442.2, 465, 143.3);
+        if (yy) blank(yy.slice(2), 480.9, 499.2, 143.3);
+        cell(val('dvrMerk'), 202.5, 156.7, 560, 171.7);
+        cell(val('dvrSn'), 202.5, 171.7, 560, 186.7);
+        [['userAdmin', 204.7], ['passAdmin', 219.7], ['userOp', 235.5], ['passOp', 250.5], ['pemulihan', 314.2],
+          ['akunApp', 362.2], ['passApp', 378], ['kodeVerif', 393], ['tanya1', 441], ['jawab1', 456], ['tanya2', 471.7], ['jawab2', 486.7]]
+          .forEach(([key, top]) => cell(val(key), 202.5, top, 560, top + 15, key));
+
+        const dot = (n) => [219.75 + ((n - 1) % 3) * 15, 278.25 + Math.floor((n - 1) / 3) * 12];
+        const pola = parsePola(data.pola);
+        pola.slice(1).forEach((n, i) => line(...dot(pola[i]), ...dot(n), 1.2));
+        pola.forEach((n, i) => { const [x, y] = dot(n); put(String(i + 1), x + 3.5, y - 2.5, 5.5); });
+
+        [['Hik-Connect', 208.1], ['DMSS', 269.6], ['XMEye', 310.1], ['Lainnya', 352.9]].forEach(([option, x]) => check('namaApp', option, x, 352.1));
+        blank(val('appLain'), 394, 489.6, 349.6);
+        octets('ip', [207.7, 232.8, 257.8, 282.9], 410.3);
+        blank(val('portHttp'), 389.7, 430.7, 410.3); blank(val('portServer'), 437.5, 478.6, 410.3);
+
+        const share = [533.2, 546, 559.5, 572.2];
+        for (let n = 1; n <= 3; n++) {
+          [['Nama', 65.2, 244.5], ['Akun', 244.5, 413.2], ['Hak', 413.2, 560]]
+            .forEach(([k, x1, x2]) => cell(val(`share${n}${k}`), x1, share[n - 1], x2, share[n], `Akses berbagi ${n} ${k}`));
+        }
+        signDate();
+        return { pages, overflow };
       }
+
+      // Halaman tambahan (catatan panjang dan foto) memakai primitif yang sama
+      async function cctvExtraPages(report, overflow) {
+        const pages = [];
+        const header = (title) => {
+          const page = [{ t: 'text', text: title, x: 34, y: 45, size: 11 }, { t: 'line', x1: 34, y1: 54, x2: 561, y2: 54, width: 1 }];
+          pages.push(page);
+          return page;
+        };
+        if (overflow.length) {
+          let page = header('LAMPIRAN CATATAN'), y = 72;
+          overflow.forEach(([label, text]) => {
+            [`${label}:`, ...pdfWrap(text, 8, 515)].forEach((t) => {
+              if (y > 800) { page = header('LAMPIRAN CATATAN'); y = 72; }
+              page.push({ t: 'text', text: t, x: 40, y, size: 8 });
+              y += 11;
+            });
+            y += 6;
+          });
+        }
+        const photos = [];
+        for (const photo of report.photos || []) {
+          const jpg = await loadJpeg(photo.dataUrl);
+          if (jpg) photos.push({ ...jpg, src: photo.dataUrl, caption: photo.caption || photo.name || 'Foto' });
+        }
+        let page;
+        photos.forEach((photo, i) => {
+          if (i % 6 === 0) page = header('DOKUMENTASI FOTO');
+          const x = 34 + (i % 2) * 269, y = 68 + Math.floor((i % 6) / 2) * 245;
+          const scale = Math.min(258 / photo.w, 220 / photo.h);
+          page.push({ t: 'image', x, y, w: photo.w * scale, h: photo.h * scale, photo });
+          page.push({ t: 'text', text: pdfWrap(photo.caption, 8, 258)[0], x, y: y + 232, size: 8 });
+        });
+        return pages;
+      }
+
+      // Menambahkan isian ke PDF asli (incremental update), tanpa library tambahan
+      function cctvPdfBytes(pages) {
+        const T = window.CCTV_TEMPLATE;
+        const base = atob(T.pdf);
+        let out = `${base}\n`, next = T.size;
+        const offsets = {};
+        const add = (body, num = next++) => { offsets[num] = out.length; out += `${num} 0 obj\n${body}\nendobj\n`; return num; };
+        const stream = (content, dict = '') => add(`<< ${dict} /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+        const f = (n) => Number(n.toFixed(2));
+        const open = stream('q'), close = stream('Q');
+        const kids = pages.map((items, index) => {
+          const original = T.pages[index];
+          const images = [];
+          const content = items.map((o) => {
+            if (o.t === 'rect') return `1 g ${f(o.x)} ${f(842 - o.y - o.h)} ${f(o.w)} ${f(o.h)} re f`;
+            if (o.t === 'line') return `0.07 0.09 0.15 RG 1 J ${o.width} w ${f(o.x1)} ${f(842 - o.y1)} m ${f(o.x2)} ${f(842 - o.y2)} l S`;
+            if (o.t === 'text') return `0.07 0.09 0.15 rg BT /CF ${f(o.size)} Tf ${f(o.x)} ${f(842 - o.y)} Td (${o.text.replace(/([\\()])/g, '\\$1')}) Tj ET`;
+            const name = `P${images.length}`;
+            images.push(`/${name} ${stream(o.photo.bin, `/Type /XObject /Subtype /Image /Width ${o.photo.w} /Height ${o.photo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`)} 0 R`);
+            return `q ${f(o.w)} 0 0 ${f(o.h)} ${f(o.x)} ${f(842 - o.y - o.h)} cm /${name} Do Q`;
+          }).join('\n');
+          const overlay = stream(content);
+          const contents = original ? `[${open} 0 R ${original.contents} 0 R ${close} 0 R ${overlay} 0 R]` : `${overlay} 0 R`;
+          const resources = `<< /Font << /CF ${font} 0 R >> /XObject << ${original ? original.xobj : ''} ${images.join(' ')} >> ${original ? `/ExtGState ${original.gs}` : ''} >>`;
+          return add(`<< /Type /Page /Parent ${T.parent} 0 R /MediaBox [0 0 594.96 841.92] /Resources ${resources} /Contents ${contents} >>`, original ? original.num : next++);
+        });
+        add(`<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`, T.parent);
+        const xref = out.length;
+        out += 'xref\n' + Object.keys(offsets).map(Number).sort((a, b) => a - b)
+          .map((n) => `${n} 1\n${String(offsets[n]).padStart(10, '0')} 00000 n \n`).join('');
+        out += `trailer\n<< /Size ${next} /Root ${T.root} 0 R /Prev ${T.xref} >>\nstartxref\n${xref}\n%%EOF`;
+        return Uint8Array.from(out, (c) => c.charCodeAt(0) & 255);
+      }
+
+      // Preview: gambar formulir asli + isian yang sama persis (bekerja juga di HP)
+      function cctvPreviewHtml(pages) {
+        const T = window.CCTV_TEMPLATE;
+        return pages.map((items, index) => {
+          const body = items.map((o) => {
+            if (o.t === 'rect') return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#fff"/>`;
+            if (o.t === 'line') return `<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="#121726" stroke-width="${o.width}" stroke-linecap="round"/>`;
+            if (o.t === 'text') return `<text x="${o.x}" y="${o.y}" font-family="Helvetica, Arial, sans-serif" font-size="${o.size}" fill="#121726" textLength="${pdfWidth(o.text, o.size).toFixed(2)}" lengthAdjust="spacingAndGlyphs" xml:space="preserve">${escapeHtml(o.text)}</text>`;
+            return `<image x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" href="${escapeHtml(o.photo.src)}"/>`;
+          }).join('');
+          const background = T.bg[index] ? `<image href="${T.bg[index]}" width="594.96" height="841.92"/>` : '';
+          return `<svg viewBox="0 0 594.96 841.92" style="display:block;width:100%;height:auto;background:#fff;margin-bottom:16px;box-shadow:0 4px 18px rgba(15,23,42,.18);">${background}${body}</svg>`;
+        }).join('');
+      }
+
+      async function previewCctv(report) {
+        if (!window.CCTV_TEMPLATE) {
+          showToast('File cctv-template.js belum ada di folder aplikasi.', 'error');
+          return;
+        }
+        try {
+          const secrets = state.secrets[report.id];
+          const data = { ...(report.data || {}), ...(secrets || {}) };
+          const form = cctvOverlay(report, data);
+          const pages = [...form.pages, ...await cctvExtraPages(report, form.overflow)];
+          if (state.pdfPreviewUrl) URL.revokeObjectURL(state.pdfPreviewUrl);
+          state.pdfPreviewUrl = URL.createObjectURL(new Blob([cctvPdfBytes(pages)], { type: 'application/pdf' }));
+          state.pdfPreviewName = `BAST-CCTV-${String(data.namaPelanggan || 'klien').replace(/[^A-Za-z0-9]+/g, '-')}-${report.id}.pdf`;
+          const box = $('pdfPreviewContent');
+          box.style.cssText = 'width:210mm;max-width:100%;margin:0 auto;flex-shrink:0;';
+          box.innerHTML = cctvPreviewHtml(pages);
+          $('modalPdfPreview').classList.remove('hidden');
+          if (!secrets) showToast('Kredensial tidak tersedia di sesi ini, bagian tersebut dibiarkan kosong.', 'error');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membuat PDF CCTV.', 'error');
+        }
+      }
+
+      const previewBoxStyle = document.getElementById('pdfPreviewContent')?.style.cssText || '';
 
       async function exportPdf(report) {
         if (!report || !FORMS[report.category]) return;
         if (report.category === 'cctv') {
-          printBast(report);
+          await previewCctv(report);
           return;
         }
         try {
@@ -3375,6 +3560,7 @@
           const url = URL.createObjectURL(blob);
           state.pdfPreviewUrl = url;
           state.pdfPreviewName = `Laporan-${report.category.toUpperCase()}-${getReportDisplayLabel(report).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kerja'}-${report.id}.pdf`;
+          $('pdfPreviewContent').style.cssText = previewBoxStyle;
           $('pdfPreviewContent').innerHTML = reportHtml(report);
           splitPreviewPages();
           $('modalPdfPreview').classList.remove('hidden');
@@ -3635,10 +3821,6 @@
             await renderUsers();
           } catch (err) { report_error(err); }
         });
-        document.querySelectorAll('.chk-pass').forEach((box) => box.addEventListener('change', () => {
-          state.showPassword = box.checked;
-          document.querySelectorAll('.chk-pass').forEach((other) => { other.checked = box.checked; });
-        }));
         api('GET', 'me').then(applyUser).catch((error) => {
           $('modalLogin').classList.remove('hidden');
           if (error.status === 401) updateCloudSyncStatus('Masuk untuk sinkronisasi');
