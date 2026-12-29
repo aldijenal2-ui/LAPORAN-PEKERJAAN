@@ -1417,6 +1417,8 @@
       .app-header { border-bottom: 0; box-shadow: 0 1px 12px rgba(11,31,77,.08); }
       .app-header::before { content: ""; display: block; height: 3px; background: linear-gradient(90deg, var(--blue), var(--orange)); }
       .header-inner { max-width: 1080px; padding: 12px 20px; }
+      /* Menu sudah ada di kartu beranda, header cukup tombol Beranda */
+      .nav-icons .nav-btn:not(#navHome) { display: none !important; }
       .brand-logo { height: 36px; width: auto; display: block; }
       .brand-text { border-left: 1px solid var(--border); padding-left: 12px; }
       .brand-text h1 { color: var(--navy); }
@@ -1851,6 +1853,7 @@
             <option value="mnt">Dashboard Maintenance</option>
             <option value="dist">Dashboard Distribusi</option>
             <option value="cctv">Dashboard CCTV / BAST</option>
+            <option value="all">Dashboard PSB + Maintenance + Distribusi</option>
           </select>
           <button type="submit" class="btn btn-primary btn-sm">Tambah Akun</button>
         </form>
