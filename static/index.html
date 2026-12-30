@@ -1552,29 +1552,42 @@
     .odp-badge.full { background: #fee2e2; color: #991b1b; }
     .odp-client { display: grid; grid-template-columns: 28px 1fr; padding: 7px 10px; }
     @media screen {
-      body.dark { color-scheme: dark; --bg: #0a1222; --surface: #111c33; --surface-soft: #16233f; --border: #25365a; --border-strong: #34486f; --text: #e8eefc; --text-secondary: #b6c3de; --text-muted: #8c9bbb; --navy: #e8eefc;
-        --psb-soft: #13254a; --psb-border: #2b4a86; --mnt-soft: #33260f; --mnt-border: #6b4d12; --dist-soft: #0d2e31; --dist-border: #17605a; --danger-soft: #35161c; --danger-border: #7f2a34; --success-soft: #0f2e20; background: var(--bg); color: var(--text); }
-      body.dark.side, body.dark.side #modalKpi, body.dark.side #modalUsers, body.dark .dev-panel { background: var(--bg); }
-      body.dark :is(.card, .stat-card, .report-card, .launcher-card, .modal-box, .field-group, .input, .textarea, select, .btn-outline, .filter-pill, .view-toggle, .view-toggle button, .checks label, .app-header, table, th, td, #viewForm > *) { background-color: var(--surface); color: var(--text); border-color: var(--border); }
-      body.dark :is(.btn-soft, .badge-neutral, .nav-btn, th) { background: var(--surface-soft); color: var(--text); }
-      body.dark :is(.filter-pill.active, .view-toggle button.active) { background: #1d5fd1; border-color: #1d5fd1; color: #fff; }
-      body.dark #viewForm :is(div, section)[class] { border-color: var(--border); }
-      body.dark :is(.form-topbar, .field-card, .photo-section, .custom-section, .dropzone, .empty-state) { background: var(--surface); }
+      body.dark { color-scheme: dark; --bg: #0f1420; --surface: #181f2e; --surface-soft: #212a3c; --border: #2c374d; --border-strong: #42506b; --text: #e6eaf2; --text-secondary: #bcc5d6; --text-muted: #929db3; --navy: #e6eaf2;
+        --psb-soft: #17253f; --psb-border: #2f4a7d; --mnt-soft: #2e2413; --mnt-border: #65501f; --dist-soft: #112b2b; --dist-border: #235a54; --danger-soft: #331a20; --danger-border: #74303a; --success-soft: #132b1f; background: var(--bg); color: var(--text); }
+      body.dark.side, body.dark.side #modalKpi, body.dark.side #modalUsers, body.dark .dev-panel { background: var(--bg) !important; }
+      body.dark :is(.card, .stat-card, .report-card, .launcher-card, .modal-box, .field-group, .btn-outline, .filter-pill, .view-toggle, .app-header, .table-wrap, table, td, .custom-item, .photo-card, .report-photo-thumb, .empty-state, .home-summary, #viewForm > *) { background-color: var(--surface); color: var(--text); border-color: var(--border); }
+      body.dark :is(.input, .textarea, select, .photo-dropzone) { background-color: var(--bg); color: var(--text); border-color: var(--border-strong); }
+      body.dark ::placeholder { color: #6f7b93; }
+      body.dark :is(.btn-soft, .badge-neutral, .nav-btn, th, .photo-count-badge, .photo-thumb-wrap, .chip) { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+      body.dark :is(.btn-soft, .btn-outline, .nav-btn, .chip):hover { background: #2b364d; }
+      body.dark .view-toggle button { background: transparent; color: var(--text-secondary); }
+      body.dark :is(.filter-pill.active, .view-toggle button.active) { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
       body.dark :is(label, h2, h3, h4, strong, summary) { color: inherit; }
-      body.dark #modalKpi [style*="background"]:not([style*="background:#d97706"], [style*="background:#2563eb"], [style*="background:#0d9488"], .vtrack div) { background: var(--surface) !important; }
-      body.dark #sidebar { background: linear-gradient(160deg, #155e75, #0f3d73 55%, #0a2152); }
-      body.dark .dev-topbar { background: linear-gradient(90deg, #2f9fc4, #1670bc 55%, #0a4f9e); border-bottom-color: #25365a; }
-      body.dark .photo-dropzone { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-muted); }
       body.dark .field-label { color: var(--text-secondary); }
+      body.dark .btn-primary { color: #fff; background: #2563eb; border-color: #2563eb; }
+      body.dark .btn-danger:hover { background: var(--danger-soft); }
+      body.dark .edit-banner { background: var(--mnt-soft); color: #fcd34d; }
+      body.dark :is(.gps-status-box.is-success, .online-pill) { color: #86efac; }
+      body.dark :is(.launcher-icon.cctv, .form-badge-icon.cctv, .badge-cctv) { background: #1b2a42; color: #a9c8f0; border-color: #35507a; }
+      body.dark :is(.launcher-cta.cctv, .stat-card.cctv strong) { color: #a9c8f0; }
+      body.dark #modalKpi :is([style*="#eff6ff"], [style*="#f0f9ff"]) { background: var(--psb-soft) !important; border-color: var(--psb-border) !important; }
+      body.dark #modalKpi [style*="#fffbeb"] { background: var(--mnt-soft) !important; border-color: var(--mnt-border) !important; }
+      body.dark #modalKpi [style*="#f0fdfa"] { background: var(--dist-soft) !important; border-color: var(--dist-border) !important; }
+      body.dark #modalKpi :is([style*="#f1f5f9"], [style*="background:#e2e8f0"]) { background: var(--surface-soft) !important; }
+      body.dark #sidebar { background: linear-gradient(170deg, #14405c, #0f2a55 55%, #0c1a38); }
+      body.dark .dev-topbar { background: #132a52; border-bottom-color: var(--border); }
       body.dark #savedBanner { border-color: #1f6b45 !important; color: #86efac !important; }
-      body.dark :is(.filter-pill.active, .view-toggle button.active) { background: #1d5fd1 !important; border-color: #38bdf8 !important; color: #fff !important; }
-      body.dark .odp-item { background: #111c33; border-color: #38bdf8; }
+      body.dark .odp-item { background: var(--surface); border-color: var(--border); }
       body.dark .odp-item summary + div { border-color: var(--border); }
-      body.dark .odp-client { background: #1b2a47; border-color: #34486f; }
+      body.dark .odp-client { background: var(--surface-soft); border-color: var(--border-strong); }
       body.dark .odp-badge { background: #12351f; color: #6ee7a0; }
       body.dark .odp-badge.warn { background: #3a2c0c; color: #fbbf24; }
       body.dark .odp-badge.full { background: #3f1519; color: #fca5a5; }
-      body.dark .odp-item .btn { background: #16233f; }
+      body.dark .odp-item .btn { background: var(--surface-soft); }
+
+      /* Login selalu memakai tema terang */
+      body.dark #modalLogin { color-scheme: light; --surface: #fff; --surface-soft: #f8fafc; --bg: #fff; --border: #e2e8f0; --border-strong: #cbd5e1; --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b; --navy: #0b1f4d; color: var(--text); }
+      body.dark #modalLogin .btn-primary { background: #004aad; border-color: #004aad; }
     }
     #adminHome { padding: 24px; }
     .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 8px 0 16px; }
@@ -1596,9 +1609,21 @@
     .dash-item { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 10px; font-size: 0.85rem; }
     .dash-bar { grid-column: 1 / -1; height: 7px; border-radius: 9px; background: var(--border); }
     .dash-bar i { display: block; height: 100%; border-radius: 9px; }
-    .dash-chart { display: flex; gap: 3px; align-items: flex-end; margin-top: 8px; }
-    .dash-col { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; text-align: center; font-size: 10px; }
-    .dash-col small { order: -1; }
+    .dash-wide { grid-column: 1 / -1; min-width: 0; }
+    .dash-panel.dash-wide .view-toggle { flex-wrap: wrap; max-width: 100%; }
+    .dash-chart-wrap { overflow-x: auto; margin-top: 8px; }
+    .dash-chart { display: flex; gap: 6px; align-items: flex-end; border-bottom: 1px solid var(--border-strong); padding-bottom: 4px; }
+    .dash-col { flex: 1; min-width: 24px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 11px; }
+    .dash-col i { width: 100%; max-width: 36px; border-radius: 4px 4px 0 0; }
+    .period-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .period-bar select { width: auto; }
+    .period-bar .view-toggle { flex-wrap: wrap; }
+    .odp-client { cursor: pointer; }
+    .odp-client.empty { opacity: .6; border-style: dashed; }
+    #odpEdit .port-row { display: grid; grid-template-columns: 96px 1fr 130px auto; gap: 6px; margin-top: 6px; }
+    @media (max-width: 600px) { #odpEdit .port-row { grid-template-columns: 96px 1fr; } }
+    #odpEdit .port-row select { grid-column: auto; }
+    @media (max-width: 420px) { .home-cols { grid-template-columns: 1fr; } }
     .dash-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; }
     @media (max-width: 720px) { #adminHome { padding: 12px 8px; } .home-cols { grid-template-columns: 1fr !important; } }
   </style>
@@ -1977,8 +2002,6 @@
       <div id="arsipFilter" class="no-print">
         <label>Dari tanggal<input type="date" id="fDari" class="input" /></label>
         <label>Sampai tanggal<input type="date" id="fSampai" class="input" /></label>
-        <label>Teknisi<select id="fTeknisi" class="input"></select></label>
-        <label>POP<select id="fPop" class="input"></select></label>
         <button type="button" class="btn btn-outline" id="fReset">Reset filter</button>
       </div>
 
@@ -2172,8 +2195,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=11"></script>
-  <script src="admin.js?v=11"></script>
+  <script src="app.js?v=12"></script>
+  <script src="admin.js?v=12"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
