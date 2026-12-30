@@ -1446,18 +1446,18 @@
     }
   
     #sidebar, #menuToggle { display: none; }
-    body.is-admin { padding-left: 264px; }
-    body.is-admin .app-header, body.is-admin .main-container { display: none; }
-    body.is-admin #sidebar { display: flex; position: fixed; inset: 0 auto 0 0; width: 264px; z-index: 90; flex-direction: column; overflow-y: auto; color: #fff; background: linear-gradient(155deg, #5ce1e6 0%, #38a8d0 30%, #1670bc 72%, #004aad 100%); }
+    body.side { padding-left: 264px; }
+    body.side .app-header, body.is-admin .main-container { display: none; }
+    body.side #sidebar { display: flex; position: fixed; inset: 0 auto 0 0; width: 264px; z-index: 90; flex-direction: column; overflow-y: auto; color: #fff; background: linear-gradient(155deg, #5ce1e6 0%, #38a8d0 30%, #1670bc 72%, #004aad 100%); }
     #sidebar .side-logo { width: 160px; margin: 16px 20px; filter: brightness(0) invert(1); }
     .side-user { padding: 8px 24px 16px; border-bottom: 3px solid #fff; font-size: 1.3rem; font-weight: 800; }
     #sidebar button, #sidebar summary { display: block; width: 100%; text-align: left; background: none; border: 0; color: #fff; font: 700 0.95rem inherit; font-family: inherit; padding: 13px 24px; cursor: pointer; text-transform: uppercase; }
     #popMenu button { padding: 8px 24px 8px 40px; text-transform: none; }
     #sidebar button:hover, #sidebar button.active { background: rgba(0, 30, 90, 0.35); }
     #sidebar .side-setting { margin-top: auto; padding: 20px 24px 4px; font-weight: 800; }
-    body.is-admin .dev-panel, body.is-admin #modalKpi, body.is-admin #modalUsers { left: 264px; }
-    body.is-admin #modalKpi, body.is-admin #modalUsers { background: #fff; backdrop-filter: none; }
-    body.is-admin #btnCloseKpi, body.is-admin #btnCloseUsers, body.is-admin #btnCloseDev { display: none; }
+    body.side .dev-panel, body.side #modalKpi, body.side #modalUsers { left: 264px; }
+    body.side #modalKpi, body.side #modalUsers { background: #fff; backdrop-filter: none; }
+    body.side #btnCloseKpi, body.side #btnCloseUsers, body.side #btnCloseDev { display: none; }
     #viewOdp { padding: 24px; }
     .odp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 8px 0 24px; align-items: start; }
     .odp-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: #fff; font-size: 0.85rem; }
@@ -1465,22 +1465,22 @@
     #onlineList { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
     .online-pill { background: var(--success-soft); color: #166534; border-radius: 99px; padding: 3px 10px; font-size: 0.8rem; }
     @media (max-width: 720px) {
-      body.is-admin { padding: 52px 0 0; }
-      body.is-admin #sidebar { transform: translateX(-100%); }
-      body.is-admin.menu-open #sidebar { transform: none; }
-      body.is-admin #menuToggle { display: block; position: fixed; top: 8px; right: 8px; z-index: 95; }
-      body.is-admin .dev-panel, body.is-admin #modalKpi, body.is-admin #modalUsers { left: 0; top: 52px; }
+      body.side { padding: 52px 0 0; }
+      body.side #sidebar { transform: translateX(-100%); }
+      body.side.menu-open #sidebar { transform: none; }
+      body.side #menuToggle { display: block; position: fixed; top: 8px; right: 8px; z-index: 95; }
+      body.side .dev-panel, body.side #modalKpi, body.side #modalUsers { left: 0; top: 52px; }
     }
-    body.is-admin, #sidebar { font-family: Merriweather, Georgia, serif; }
+    body.side, #sidebar { font-family: Merriweather, Georgia, serif; }
     #sidebar svg { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #sidebar button, #sidebar summary { display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 0.9rem; }
     #sidebar summary::after { content: "▾"; margin-left: auto; }
     #sidebar .side-user { display: flex; align-items: center; gap: 18px; font-weight: 900; }
     .side-user svg { width: 62px !important; height: 62px !important; padding: 12px; border-radius: 50%; background: #3f63bd; }
     #sidebar .side-setting ~ button { text-transform: none; font-size: 1rem; }
-    body.is-admin .btn-primary { background: #004aad; border-color: #004aad; }
+    body.side .btn-primary { background: #004aad; border-color: #004aad; }
     #sidebar .side-logo { filter: none; }
-    body.is-admin { background: #fff; }
+    body.side { background: #fff; }
     #sidebar > button, #sidebar summary { font-size: 1.02rem; padding-top: 18px; padding-bottom: 18px; }
     #sidebar > .side-setting ~ button { font-size: 1.1rem; padding-top: 16px; padding-bottom: 16px; }
     #sidebar > .side-setting { font-size: 1.1rem; }
@@ -1507,36 +1507,61 @@
     .odp-field { display: block; margin-top: 8px; font-size: 0.8rem; font-weight: 700; }
     .port-row { display: grid; grid-template-columns: 24px 1fr auto auto 120px; gap: 6px; margin-top: 8px; align-items: center; }
     .odp-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-    /* Mode gelap */
-    body.dark { --bg: #0b1220; --surface: #152033; --surface-soft: #1b2940; --border: #2b3b57; --border-strong: #42557a; --text: #e8eefb; --text-secondary: #c3cfe4; --text-muted: #9caac4; color-scheme: dark; }
-    body.dark.is-admin, body.dark.is-admin #modalKpi, body.dark.is-admin #modalUsers { background: var(--bg); }
-    body.dark #sidebar { background: linear-gradient(155deg, #12606b, #082552); }
-    body.dark :is(.app-header, .modal-box, .input, .textarea, .filter-pill:not(.active), .view-toggle, .odp-item, table th, table td) { background-color: var(--surface); color: var(--text); border-color: var(--border-strong); }
-    body.dark .field-label { color: var(--text-secondary); }
-    body.dark .btn-outline { background: var(--surface-soft); color: var(--text); }
-    body.dark #kpiContent :is([style*="background:#eff6ff"], [style*="background:#f0f9ff"], [style*="background:#fffbeb"], [style*="background:#f0fdfa"]) { background: var(--surface-soft) !important; }
+    /* Mode gelap: warna terang dibalik, jadi kontras teks tetap sama seperti mode terang */
+    html:has(body.dark) { filter: invert(1) hue-rotate(180deg); background: #111; color-scheme: light; }
+    body.dark :is(#sidebar, .dev-topbar, img:not(.side-logo), video, canvas, iframe), body.dark dialog { filter: invert(1) hue-rotate(180deg); }
+    body.dark dialog :is(img, canvas) { filter: none; }
+    #sidebar > .theme-btn { font-size: 2.2rem; line-height: 1; padding-top: 6px; padding-bottom: 6px; }
+    .dev-topbar { background: linear-gradient(90deg, #4cc4da, #1670bc 45%, #004aad); border-bottom: 3px solid #fff; }
+    .dev-topbar .dev-btn { background: rgba(0, 30, 90, 0.35); }
+    body.is-admin #sidebar .tech-only, body:not(.is-admin) #sidebar .admin-only, #sidebar button.hidden { display: none; }
+    /* Tampilan HP: bilah atas, menu laci, isi satu kolom */
+    @media (max-width: 720px) {
+      body.side #menuToggle { display: block; position: fixed; inset: 0 0 auto 0; height: 52px; z-index: 95; border: 0; padding: 0 16px; text-align: left; color: #fff; font: 700 1rem Merriweather, Georgia, serif; background: linear-gradient(90deg, #38a8d0, #004aad); }
+      body.side #sidebar { top: 52px; width: min(280px, 82vw); transition: transform 0.2s; }
+      body.side.menu-open #sidebar { box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.45); }
+      body.side .main-container { padding-left: 8px; padding-right: 8px; }
+      body.side #viewOdp { padding: 14px 10px; }
+      #viewOdp .input-with-btn { flex-wrap: wrap; }
+      #viewOdp .input-with-btn .input { flex: 1 0 100%; }
+      #viewOdp .input-with-btn .btn { flex: 1; }
+      .odp-grid { grid-template-columns: 1fr; }
+      .port-row { grid-template-columns: 20px 1fr auto auto; }
+      .port-row select { grid-column: 2 / -1; }
+      #kpiContent > div[style*="grid-template-columns:repeat(4"] { grid-template-columns: 1fr 1fr !important; }
+      #kpiContent > div[style*="grid-template-columns:minmax"] { grid-template-columns: 1fr !important; }
+    }
   </style>
 </head>
 <body>
   <aside id="sidebar" class="no-print">
     <img class="side-logo" src="logo-white.png" alt="Bestari Network" />
     <div class="side-user"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3zM19 19c0 2-3 2-6 2"/></svg><span id="sideName">Admin</span></div>
-    <button type="button" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-4M12 16V8M17 16v-6"/></svg>Dashboard</button>
-    <button type="button" data-page="arsip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
-    <details><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 17v-4M11 17V9M16 17V5"/></svg>Data ODP</summary><div id="popMenu"></div></details>
-    <button type="button" data-page="kpi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 3 8-9M15 5h6v6M4 21h16"/></svg>Dashboard KPI</button>
+    <button type="button" class="admin-only" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-4M12 16V8M17 16v-6"/></svg>Dashboard</button>
+    <button type="button" class="admin-only" data-page="arsip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
+    <details class="admin-only"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 17v-4M11 17V9M16 17V5"/></svg>Data ODP</summary><div id="popMenu"></div></details>
+    <button type="button" class="admin-only" data-page="kpi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 3 8-9M15 5h6v6M4 21h16"/></svg>Dashboard KPI</button>
+    <button type="button" class="tech-only" data-nav="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-4M12 16V8M17 16v-6"/></svg>Dashboard</button>
+    <button type="button" class="tech-only" data-nav="navPsb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>PSB / MIG / DISM</button>
+    <button type="button" class="tech-only" data-nav="navMnt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 005 5l-9 9-4-4 9-9z"/></svg>Maintenance</button>
+    <button type="button" class="tech-only" data-nav="navDist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v6M6 20v-6h12v6M12 10v4"/></svg>Distribusi</button>
+    <button type="button" class="tech-only" data-nav="navCctv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v8H3zM15 10l6-3v8l-6-3"/></svg>CCTV / BAST</button>
+    <button type="button" class="tech-only" data-nav="navDev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
+    <button type="button" class="tech-only" data-nav="navSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Pengaturan</button>
     <div class="side-setting">Setting</div>
-    <button type="button" class="theme-btn">Mode gelap / terang</button>
-    <button type="button" data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6"/></svg>Users</button>
+    <button type="button" class="theme-btn" title="Mode gelap / terang" aria-label="Mode gelap / terang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 1110 4a7 7 0 0010 10z"/></svg></button>
+    <button type="button" class="admin-only" data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6"/></svg>Users</button>
     <button type="button" id="sideLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/></svg>Logout</button>
   </aside>
-  <button type="button" id="menuToggle" class="btn btn-primary btn-sm no-print">Menu</button>
+  <button type="button" id="menuToggle" class="no-print" aria-label="Buka menu">☰ &nbsp;Bestari Network</button>
   <section id="viewOdp" class="hidden no-print">
     <h2 id="odpTitle">Data ODP</h2>
     <div class="input-with-btn" style="margin:12px 0;">
       <input type="search" id="odpSearch" class="input" placeholder="Cari ODP, lokasi, atau client" />
       <button type="button" class="btn btn-primary" id="odpImport">Import Excel POP ini</button>
       <button type="button" class="btn btn-outline" id="odpAdd">+ Tambah ODP</button>
+      <button type="button" class="btn btn-outline" id="odpExport">Export Excel</button>
+      <input type="file" id="odpTemplate" accept=".xlsx" class="hidden" />
       <input type="file" id="odpFile" accept=".xlsx,.xls" class="hidden" />
     </div>
     <div id="odpList"></div>
