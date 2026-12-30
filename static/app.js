@@ -1155,6 +1155,8 @@
       }
 
       function applyDashboardAccess(user) {
+        window.bnRest = cloudRequest;
+        setTimeout(() => window.bnOnUser?.(user), 0);
         const isAdmin = user.role === 'admin';
         const dashboard = user.dashboard || 'psb';
         const categories = dashboard === 'all' ? ['psb', 'mnt', 'dist'] : [dashboard];
