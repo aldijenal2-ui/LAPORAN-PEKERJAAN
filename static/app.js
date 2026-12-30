@@ -1058,7 +1058,7 @@
               id,
               createdAt: rows[0].report.createdAt || now,
               updatedAt: now,
-              owner: state.user?.name || 'Pengguna'
+              owner: rows[0].report.owner || state.user?.name || 'Pengguna'
             };
             await cloudRequest(`reports?${filter}`, {
               method: 'PATCH',
@@ -3640,7 +3640,13 @@
         $('navMnt').addEventListener('click', () => navigateTo('mnt'));
         $('navDist').addEventListener('click', () => navigateTo('dist'));
         $('navCctv').addEventListener('click', () => navigateTo('cctv'));
-        $('btnBackHome').addEventListener('click', () => navigateTo('home'));
+        // Admin tidak punya beranda formulir, jadi selesai edit kembali ke arsip
+        const backToArchive = () => {
+          navigateTo('home');
+          $('devPanel').classList.remove('hidden');
+          renderDevPanel();
+        };
+        $('btnBackHome').addEventListener('click', () => (state.user?.role === 'admin' ? backToArchive() : navigateTo('home')));
         $('cardOpenPsb').addEventListener('click', () => navigateTo('psb'));
         $('cardOpenMnt').addEventListener('click', () => navigateTo('mnt'));
         $('cardOpenDist').addEventListener('click', () => navigateTo('dist'));
@@ -3726,6 +3732,7 @@
             showSavedBanner(saved, editing ? 'Laporan berhasil diperbarui' : 'Laporan berhasil disimpan');
             showToast('Laporan tersimpan di browser.', 'success');
             await refreshReports();
+            if (editing && state.user?.role === 'admin') backToArchive();
           } catch (err) {
             report_error(err);
           } finally {
@@ -3750,6 +3757,7 @@
         });
 
         $('btnCancelEdit').addEventListener('click', () => {
+          if (state.user?.role === 'admin') return backToArchive();
           renderForm(state.activeForm, null);
           showToast('Mode edit dibatalkan.');
         });
