@@ -3231,16 +3231,12 @@
               ? '#0d9488'
               : '#334155';
         const technicianCategoryChart = technicianCategoryRows.length
-          ? technicianCategoryRows.map(([name, value]) => `
-              <div style="margin:8px 0;">
-                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:4px;">
-                  <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</strong>
-                  <span>${value}</span>
-                </div>
-                <div style="height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
-                  <div style="width:${Math.round(value / technicianCategoryMax * 100)}%;height:100%;background:${technicianCategoryColor};border-radius:999px;"></div>
-                </div>
-              </div>`).join('')
+          ? '<div class="vchart">' + technicianCategoryRows.map(([name, value]) => `
+              <div class="vcol">
+                <span>${value}</span>
+                <div class="vtrack"><div style="height:${Math.round(value / technicianCategoryMax * 100)}%;background:${technicianCategoryColor};"></div></div>
+                <strong>${escapeHtml(name)}</strong>
+              </div>`).join('') + '</div>'
           : '<div class="empty-state">Tidak ada data teknisi untuk filter ini.</div>';
 
         const rows = ranked.map((name) => {
