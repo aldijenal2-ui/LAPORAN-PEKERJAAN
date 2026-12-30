@@ -52,7 +52,9 @@
         head.append(
           el('div', `Lokasi: ${o.lokasi || 'belum diisi'}`, 'odp-info'),
           el('div', o.kapasitas ? `Kapasitas: ${o.kapasitas} port, terisi ${o.clients.length}` : `Kapasitas: belum diisi, ${o.clients.length} client`, 'odp-info'));
-        d.append(head, ...o.clients.map((c) => el('div', c, 'odp-client')), btn('Edit / geser data', () => edit(sheet, o)));
+        const pct = o.kapasitas ? o.clients.length / o.kapasitas : 0;
+        if (o.kapasitas) head.append(el('span', `${pct >= 1 ? 'Penuh' : pct >= 0.75 ? 'Hampir penuh' : 'Tersedia'} · ${o.clients.length}/${o.kapasitas}`, `odp-badge${pct >= 1 ? ' full' : pct >= 0.75 ? ' warn' : ''}`));
+        d.append(head, ...o.clients.map((c) => { const row = el('div', null, 'odp-client'), x = c.match(/^(\d+\.) (.*)$/); row.append(el('span', x?.[1] || ''), el('span', x?.[2] || c)); return row; }), btn('Edit / geser data', () => edit(sheet, o)));
         grid.append(d);
       });
       box.append(el('h3', sheet.title), grid);
