@@ -306,19 +306,95 @@
   function head() {
     $('pageTitle').textContent = shown('modalUsers') ? 'Users' : shown('modalKpi') ? 'Dashboard KPI'
       : shown('viewOdp') ? `Data ODP - ${$('odpTitle').textContent}`
-      : shown('viewForm') && !user?.role.includes('admin') ? $('formTitle').textContent : 'Dashboard';
+      : shown('viewForm') ? $('formTitle').textContent : 'Dashboard';
     $('pageUser').textContent = user ? `${user.name} (${user.role})` : '';
   }
   const watch = new MutationObserver(head);
   ['modalUsers', 'modalKpi', 'viewOdp', 'viewForm'].forEach((id) => watch.observe($(id), { attributes: true, attributeFilter: ['class'] }));
   ['odpTitle', 'formTitle'].forEach((id) => watch.observe($(id), { childList: true }));
 
+  let period = 'month', tab = 'full', homeData = null;
+  const KINDS = [['psb', 'PSB', '#2563eb'], ['mnt', 'Maintenance', '#d97706'], ['dist', 'Distribusi', '#0d9488'], ['cctv', 'CCTV', '#7c6fd6']];
+  const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toLocaleDateString('en-CA'); };
+  const dateOf = (r) => String(r.data?.tanggal || r.createdAt || '').slice(0, 10);
+  const who = (r) => String(r.data?.teknisi || r.owner || '-').trim();
+  const titleOf = (r) => r.data?.namaPelanggan || r.data?.alamat || 'Tanpa nama';
+  const box = (cls, ...kids) => { const d = el('div', null, cls); d.append(...kids); return d; };
+  const panel = (title, ...kids) => box('stat-card dash-panel', el('h3', title), ...kids);
+  const line = (left, sub, right) => box('home-row', box('', el('b', left), el('small', sub)), right);
+  const bar = (pct, color) => { const i = el('i'); i.style.cssText = `width:${Math.min(pct, 100)}%;background:${color}`; return box('dash-bar', i); };
+  const level = (p) => (p >= 90 ? '#ef4444' : p >= 75 ? '#f59e0b' : '#10b981');
+
+  async function loadHome() {
+    try {
+      const [reps, odps, online] = await Promise.all([
+        window.bnRest('reports?select=report&order=created_at.desc&limit=1000'),
+        window.bnRest('odp_data?select=pop,sheets'),
+        window.bnRest(`user_presence?select=name,role,last_seen&order=last_seen.desc&limit=20`).catch(() => [])
+      ]);
+      homeData = { all: reps.map((r) => r.report), odps: odps.filter((r) => Array.isArray(r.sheets)), online };
+      drawHome();
+    } catch (err) { fail($('adminHome'), err); }
+  }
+
+  function drawHome() {
+    const { all, odps, online } = homeData;
+    const span = period === 'today' ? 1 : period === 'week' ? 7 : new Date().getDate();
+    const between = (from, to) => all.filter((r) => dateOf(r) >= day(from) && dateOf(r) <= day(to));
+    const now = between(span - 1, 0), diff = now.length - between(span * 2 - 1, span).length;
+    const list = odps.flatMap((row) => row.sheets.flatMap((s) => s.odps.map((o) => ({ o, pop: row.pop, pct: o.kapasitas ? Math.round(o.clients.length / o.kapasitas * 100) : null }))));
+    const groups = { full: list.filter((x) => x.pct >= 100), near: list.filter((x) => x.pct >= 75 && x.pct < 100), none: list.filter((x) => x.pct === null) };
+    const sum = (items) => items.filter((x) => x.pct !== null).reduce((a, x) => [a[0] + x.o.clients.length, a[1] + x.o.kapasitas], [0, 0]);
+    const rate = ([used, cap]) => (cap ? Math.round(used / cap * 100) : 0);
+    const active = online.filter((u) => Date.now() - Date.parse(u.last_seen) < 180000);
+    const popName = (key) => POPS.find((p) => p[0] === key)?.[1] || key;
+
+    const tabs = box('view-toggle', ...[['today', 'Hari ini'], ['week', '7 Hari'], ['month', 'Bulan ini']].map(([k, t]) => btn(t, () => { period = k; drawHome(); }, k === period ? 'active' : '')));
+    const stat = (label, value, note) => box('stat-card', el('span', label), el('strong', String(value)), el('small', note));
+    const stats = box('home-grid',
+      stat('Total laporan', now.length, `${diff >= 0 ? '+' : ''}${diff} dari periode sebelumnya`),
+      stat('Rincian kategori', now.length, KINDS.map(([k, t]) => `${t} ${now.filter((r) => r.category === k).length}`).join(' · ')),
+      stat('Total ODP', list.length, `Port terpakai ${rate(sum(list))}% (${sum(list).join('/')})`),
+      stat('ODP penuh', groups.full.length, `${groups.near.length} hampir penuh, ${groups.none.length} belum diisi`),
+      stat('Teknisi online', active.filter((u) => u.role !== 'admin').length, active.filter((u) => u.role !== 'admin').map((u) => u.name).join(', ') || 'Tidak ada'));
+
+    const pick = groups[tab];
+    const priority = panel('Daftar prioritas ODP',
+      box('view-toggle', ...[['full', 'Penuh'], ['near', 'Hampir penuh'], ['none', 'Belum diisi']].map(([k, t]) => btn(t, () => { tab = k; drawHome(); }, k === tab ? 'active' : ''))),
+      box('dash-scroll', ...(pick.length ? pick.map(({ o, pop: p, pct }) => line(o.name, `${popName(p)} · ${o.lokasi || '-'} · ${o.clients.length}/${o.kapasitas || '?'} port`,
+        btn('Lihat', () => { pop = p; show('odp'); $('odpSearch').value = o.name; }))) : [el('p', 'Tidak ada.')])));
+    const latest = panel('Laporan masuk terbaru', box('dash-scroll', ...all.slice(0, 8).map((r) => line(titleOf(r), `${KINDS.find((k) => k[0] === r.category)?.[1] || ''} · ${dateOf(r)} · ${who(r)}`,
+      btn('Detail', () => { show('arsip'); $('devSearch').value = r.id; $('devSearch').dispatchEvent(new Event('input', { bubbles: true })); })))));
+
+    const n = period === 'today' ? 7 : span, days = Array.from({ length: n }, (_, i) => day(n - 1 - i));
+    const max = Math.max(1, ...days.map((d) => all.filter((r) => dateOf(r) === d).length));
+    const chart = box('dash-chart', ...days.map((d) => {
+      const col = box('dash-col', ...KINDS.map(([k, t, color]) => { const n = all.filter((r) => r.category === k && dateOf(r) === d).length, i = el('i'); i.style.cssText = `height:${n / max * 140}px;background:${color}`; i.title = `${t}: ${n}`; return i; }), el('small', d.slice(8)));
+      return col;
+    }));
+    const legend = box('dash-legend', ...KINDS.map(([, t, color]) => { const s = el('span', `■ ${t}`); s.style.color = color; return s; }));
+    const trend = panel(period === 'today' ? 'Tren laporan 7 hari' : 'Tren laporan', legend, chart);
+    const load = panel('Beban kapasitas per POP', ...POPS.map(([k, t]) => { const s = sum(list.filter((x) => x.pop === k)); return box('dash-item', el('b', t), el('small', s[1] ? `${s[0]}/${s[1]} port (${rate(s)}%)` : 'Belum ada data'), bar(rate(s), level(rate(s)))); }));
+
+    const count = new Map();
+    now.forEach((r) => { const key = who(r).toLowerCase(), v = count.get(key) || [who(r), 0]; v[1]++; count.set(key, v); });
+    const top = [...count.values()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const ranking = panel('Top teknisi', ...(top.length ? top.map(([name, n]) => box('dash-item', el('b', name), el('small', `${n} laporan`), bar(n / top[0][1] * 100, '#2563eb'))) : [el('p', 'Belum ada laporan.')]), btn('Lihat KPI lengkap', () => show('kpi')));
+    const activity = panel('Teknisi online & aktivitas terakhir', box('dash-scroll', ...online.filter((u) => u.role !== 'admin').map((u) => {
+      const last = all.find((r) => who(r).toLowerCase() === u.name.trim().toLowerCase()), min = Math.round((Date.now() - Date.parse(u.last_seen)) / 60000);
+      return line(u.name, last ? `Laporan terakhir: ${titleOf(last)} (${dateOf(last)})` : 'Belum ada laporan', el('small', min < 3 ? 'Aktif' : min < 60 ? `${min} mnt lalu` : min < 1440 ? `${Math.round(min / 60)} jam lalu` : `${Math.round(min / 1440)} hari lalu`));
+    })));
+    $('adminHome').replaceChildren(tabs, stats, box('home-cols', priority, latest, trend, load, ranking, activity));
+  }
+
   const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
 
   function show(page) {
-    ['modalKpi','modalUsers','modalSettings','devPanel','viewOdp'].forEach((id) => $(id).classList.add('hidden'));
+    ['modalKpi','modalUsers','modalSettings','devPanel','viewOdp','adminHome'].forEach((id) => $(id).classList.add('hidden'));
     document.body.classList.remove('menu-open');
     document.querySelectorAll('#sidebar [data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === page && (page !== 'odp' || b.dataset.pop === pop)));
+    if (shown('viewForm')) $('navHome').click();
+    if (page === 'home') { $('adminHome').classList.remove('hidden'); loadHome(); }
     if (page === 'arsip') $('adminOpenArchive').click();
     if (page === 'kpi') $('adminOpenKpi').click();
     if (page === 'users') { $('btnSettingsUsers').click(); online(); }
@@ -360,6 +436,7 @@
     document.body.classList.add('side');
     document.body.classList.toggle('is-admin', admin);
     if (!admin) {
+      $('adminHome').classList.add('hidden');
       $('sideName').textContent = u.name;
       $('myKpiMonth').value = new Date().toLocaleDateString('en-CA').slice(0, 7);
       myKpi();
