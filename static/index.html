@@ -1465,12 +1465,14 @@
     #onlineList { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
     .online-pill { background: var(--success-soft); color: #166534; border-radius: 99px; padding: 3px 10px; font-size: 0.8rem; }
     @media (max-width: 720px) {
-      body.side { padding: 52px 0 0; }
+      body.side { padding: 116px 0 0; }
+      body.side #pageHead { inset: 52px 0 auto 0; }
       body.side #sidebar { transform: translateX(-100%); }
       body.side.menu-open #sidebar { transform: none; }
       body.side #menuToggle { display: block; position: fixed; top: 8px; right: 8px; z-index: 95; }
       body.side .dev-panel, body.side #modalKpi, body.side #modalUsers { left: 0; top: 52px; }
     }
+    @media (max-width: 720px) { body.side #modalKpi, body.side #modalUsers { top: 116px !important; } }
     body.side, #sidebar { font-family: Merriweather, Georgia, serif; }
     #sidebar svg { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #sidebar button, #sidebar summary { display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 0.9rem; }
@@ -1514,7 +1516,17 @@
     #sidebar > .theme-btn { font-size: 2.2rem; line-height: 1; padding-top: 6px; padding-bottom: 6px; }
     .dev-topbar { background: linear-gradient(90deg, #4cc4da, #1670bc 45%, #004aad); border-bottom: 3px solid #fff; }
     .dev-topbar .dev-btn { background: rgba(0, 30, 90, 0.35); }
-    body.is-admin #sidebar .tech-only, body:not(.is-admin) #sidebar .admin-only, #sidebar button.hidden { display: none; }
+    body:not(.is-admin) #sidebar .theme-btn { margin-top: auto; }
+    body.is-admin #sidebar .tech-only, body:not(.is-admin) #sidebar .admin-only, #sidebar button.hidden, #sidebar .side-setting.admin-only:not(body.is-admin *) { display: none; }
+    /* Header biru di semua menu */
+    #pageHead { display: none; }
+    body.side #pageHead { display: flex; position: fixed; inset: 0 0 auto 264px; height: 64px; z-index: 50; }
+    body.side { padding-top: 64px; }
+    body.side #modalKpi, body.side #modalUsers { top: 64px; }
+    body.side #modalKpi .modal-header, body.side #modalUsers .modal-header { display: none; }
+    #viewOdp > #odpTitle { display: none; }
+    #arsipFilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+    #arsipFilter label { font-size: 0.75rem; font-weight: 700; flex: 1 1 150px; }
     /* Tampilan HP: bilah atas, menu laci, isi satu kolom */
     @media (max-width: 720px) {
       body.side #menuToggle { display: block; position: fixed; inset: 0 0 auto 0; height: 52px; z-index: 95; border: 0; padding: 0 16px; text-align: left; color: #fff; font: 700 1rem Merriweather, Georgia, serif; background: linear-gradient(90deg, #38a8d0, #004aad); }
@@ -1550,13 +1562,14 @@
     <button type="button" class="tech-only" data-nav="navDist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v6M6 20v-6h12v6M12 10v4"/></svg>Distribusi</button>
     <button type="button" class="tech-only" data-nav="navCctv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v8H3zM15 10l6-3v8l-6-3"/></svg>CCTV / BAST</button>
     <button type="button" class="tech-only" data-nav="navDev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
-    <button type="button" class="tech-only" data-nav="navSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Pengaturan</button>
-    <div class="side-setting">Setting</div>
+    
+    <div class="side-setting admin-only">Setting</div>
     <button type="button" class="theme-btn" title="Mode gelap / terang" aria-label="Mode gelap / terang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 1110 4a7 7 0 0010 10z"/></svg></button>
     <button type="button" class="admin-only" data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6"/></svg>Users</button>
     <button type="button" id="sideLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/></svg>Logout</button>
   </aside>
   <button type="button" id="menuToggle" class="no-print" aria-label="Buka menu">☰ &nbsp;Bestari Network</button>
+  <div id="pageHead" class="dev-topbar no-print"><div class="dev-title-wrap"><h2 id="pageTitle">Dashboard</h2><div class="storage-wrap"><span id="pageUser"></span></div></div></div>
   <section id="viewOdp" class="hidden no-print">
     <h2 id="odpTitle">Data ODP</h2>
     <div class="input-with-btn" style="margin:12px 0;">
@@ -1904,6 +1917,14 @@
         <div class="stat-card"><span>Total Foto</span><strong id="statPhotos">0</strong></div>
       </div>
 
+      <div id="arsipFilter" class="no-print">
+        <label>Dari tanggal<input type="date" id="fDari" class="input" /></label>
+        <label>Sampai tanggal<input type="date" id="fSampai" class="input" /></label>
+        <label>Teknisi<select id="fTeknisi" class="input"></select></label>
+        <label>POP<select id="fPop" class="input"></select></label>
+        <button type="button" class="btn btn-outline" id="fReset">Reset filter</button>
+      </div>
+
       <div class="dev-toolbar no-print">
         <div id="bulkDeleteControls" class="loc-tools hidden" style="align-items:center;gap:8px;">
           <label style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
@@ -2094,8 +2115,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=6"></script>
-  <script src="admin.js?v=6"></script>
+  <script src="app.js?v=7"></script>
+  <script src="admin.js?v=7"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
