@@ -1,0 +1,131 @@
+// Sidebar admin, Data ODP per POP, dan status akun aktif
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const POPS = [['sukamakmur','POP Sukamakmur'],['gunungbatu','POP Gunung Batu'],['tjcpty','POP TJ / CPTY'],['kds','POP KDS'],['khayangan','POP Khayangan']];
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  let user = null, pop = POPS[0][0], sheets = [], timers = [];
+  const fail = (box, err) => { box.textContent = `Gagal: ${err.message}. Pastikan supabase-setup.sql sudah dijalankan.`; };
+
+  const beat = () => window.bnRest('user_presence?on_conflict=user_id', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: { user_id: user.id, name: user.name, role: user.role }
+  }).catch(() => {});
+
+  async function online() {
+    const box = $('onlineList');
+    if ($('modalUsers').classList.contains('hidden')) return;
+    try {
+      const since = new Date(Date.now() - 180000).toISOString();
+      const rows = await window.bnRest(`user_presence?select=name,role,last_seen&last_seen=gte.${since}&order=name`);
+      box.replaceChildren(el('strong', `Sedang aktif (${rows.length})`),
+        ...rows.map((r) => el('span', `${r.name} (${r.role})`, 'online-pill')));
+    } catch (err) { fail(box, err); }
+  }
+
+  // Format form: "NO ODP | nama", lalu LOKASI, KAPASITAS, dan daftar CLIENT bernomor
+  function parse(rows) {
+    const list = [], s = (r, c) => String(rows[r]?.[c] ?? '').trim();
+    rows.forEach((row, r) => row.forEach((_, c) => {
+      if (s(r, c).toUpperCase() !== 'NO ODP') return;
+      const odp = { name: s(r, c + 1), lokasi: '', kapasitas: 0, clients: [] };
+      for (let i = r + 1; i < rows.length && s(i, c).toUpperCase() !== 'NO ODP'; i++) {
+        const key = s(i, c).toUpperCase();
+        if (key === 'LOKASI') odp.lokasi = s(i, c + 1);
+        else if (key === 'KAPASITAS') odp.kapasitas = parseInt(s(i, c + 1), 10) || 0;
+        else if (/^\d+$/.test(key) && s(i, c + 1)) odp.clients.push(`${key}. ${s(i, c + 1)}`);
+      }
+      if (odp.name) list.push(odp);
+    }));
+    return list;
+  }
+
+  function draw() {
+    const q = $('odpSearch').value.toLowerCase(), box = $('odpList');
+    box.replaceChildren();
+    sheets.forEach((sheet) => {
+      const found = sheet.odps.filter((o) => [o.name, o.lokasi, ...o.clients].join(' ').toLowerCase().includes(q));
+      if (!found.length) return;
+      const grid = el('div', null, 'odp-grid');
+      found.forEach((o) => {
+        const d = el('details', null, 'odp-item');
+        const head = el('summary', o.name);
+        head.append(
+          el('div', `Lokasi: ${o.lokasi || 'belum diisi'}`, 'odp-info'),
+          el('div', o.kapasitas ? `Kapasitas: ${o.kapasitas} port, terisi ${o.clients.length}` : `Kapasitas: belum diisi, ${o.clients.length} client`, 'odp-info'));
+        d.append(head, ...o.clients.map((c) => el('div', c)));
+        grid.append(d);
+      });
+      box.append(el('h3', sheet.title), grid);
+    });
+    if (!box.children.length) box.textContent = q ? 'Tidak ada yang cocok.' : 'Belum ada data. Klik "Import Excel POP ini".';
+  }
+
+  async function loadOdp() {
+    const wanted = pop;
+    sheets = []; $('odpList').textContent = 'Memuat...';
+    try {
+      const rows = await window.bnRest(`odp_data?select=sheets&pop=eq.${wanted}`);
+      if (wanted !== pop) return;
+      sheets = rows[0]?.sheets || []; draw();
+    } catch (err) { fail($('odpList'), err); }
+  }
+
+  async function importOdp(file) {
+    const target = pop, label = POPS.find((p) => p[0] === target)[1];
+    try {
+      const wb = XLSX.read(await file.arrayBuffer());
+      const data = wb.SheetNames.map((n) => ({ title: n.trim(), odps: parse(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' })) }))
+        .filter((s) => s.odps.length);
+      const total = data.reduce((a, s) => a + s.odps.length, 0);
+      if (!total) return alert('Tidak ditemukan blok "NO ODP" di file ini.');
+      if (!confirm(`Ganti data ${label} dengan ${total} ODP dari ${file.name}?`)) return;
+      await window.bnRest('odp_data?on_conflict=pop', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: { pop: target, sheets: data }
+      });
+      await loadOdp();
+    } catch (err) { alert(`Import gagal: ${err.message}`); }
+  }
+
+  function show(page) {
+    ['modalKpi','modalUsers','modalSettings','devPanel','viewOdp'].forEach((id) => $(id).classList.add('hidden'));
+    document.body.classList.remove('menu-open');
+    document.querySelectorAll('#sidebar [data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === page && (page !== 'odp' || b.dataset.pop === pop)));
+    if (page === 'arsip') $('adminOpenArchive').click();
+    if (page === 'kpi') $('adminOpenKpi').click();
+    if (page === 'users') { $('btnSettingsUsers').click(); online(); }
+    if (page === 'odp') {
+      $('viewOdp').classList.remove('hidden');
+      $('odpTitle').textContent = POPS.find((p) => p[0] === pop)[1];
+      $('odpSearch').value = ''; loadOdp();
+    }
+  }
+
+  window.bnOnUser = (u) => {
+    user = u;
+    timers.forEach(clearInterval);
+    beat();
+    timers = [setInterval(beat, 60000), setInterval(online, 60000)];
+    const admin = u.role === 'admin';
+    document.body.classList.toggle('is-admin', admin);
+    if (!admin) return;
+    $('sideName').textContent = u.name;
+    show('home');
+  };
+
+  POPS.forEach(([key, label]) => {
+    const b = el('button', label); b.type = 'button'; b.dataset.page = 'odp'; b.dataset.pop = key;
+    $('popMenu').append(b);
+  });
+  $('sidebar').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-page]');
+    if (!b) return;
+    if (b.dataset.pop) pop = b.dataset.pop;
+    show(b.dataset.page);
+  });
+  $('sideLogout').addEventListener('click', () => $('btnSettingsLogout').click());
+  $('menuToggle').addEventListener('click', () => document.body.classList.toggle('menu-open'));
+  $('odpSearch').addEventListener('input', draw);
+  $('odpImport').addEventListener('click', () => $('odpFile').click());
+  $('odpFile').addEventListener('change', (e) => { if (e.target.files[0]) importOdp(e.target.files[0]); e.target.value = ''; });
+})();
