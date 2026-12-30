@@ -1531,6 +1531,9 @@
       #kpiContent > div[style*="grid-template-columns:repeat(4"] { grid-template-columns: 1fr 1fr !important; }
       #kpiContent > div[style*="grid-template-columns:minmax"] { grid-template-columns: 1fr !important; }
     }
+    body.is-admin #myKpi, body.side:not(.is-admin) :is(#technicianLauncher, .launcher-intro, #technicianHomeSummary) { display: none; }
+    #myKpiCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+    #myKpiCards strong { display: block; font-size: 2rem; }
   </style>
 </head>
 <body>
@@ -1637,6 +1640,11 @@
   <main class="main-container no-print">
     <!-- BERANDA / LAUNCHER -->
     <section id="viewHome">
+      <section id="myKpi">
+        <h2 id="myKpiTitle">KPI Saya</h2>
+        <div class="odp-field">Periode (kosongkan untuk semua)<input type="month" id="myKpiMonth" class="input" /></div>
+        <div id="myKpiCards"></div>
+      </section>
       <div class="launcher-intro">
         <h2>Pilih Jenis Laporan</h2>
         <p>Laporan dan foto tersinkron untuk akun yang sudah masuk.</p>
@@ -2086,8 +2094,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=5"></script>
-  <script src="admin.js?v=5"></script>
+  <script src="app.js?v=6"></script>
+  <script src="admin.js?v=6"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
