@@ -54,7 +54,14 @@
           el('div', o.kapasitas ? `Kapasitas: ${o.kapasitas} port, terisi ${o.clients.length}` : `Kapasitas: belum diisi, ${o.clients.length} client`, 'odp-info'));
         const pct = o.kapasitas ? o.clients.length / o.kapasitas : 0;
         if (o.kapasitas) head.append(el('span', `${pct >= 1 ? 'Penuh' : pct >= 0.75 ? 'Hampir penuh' : 'Tersedia'} · ${o.clients.length}/${o.kapasitas}`, `odp-badge${pct >= 1 ? ' full' : pct >= 0.75 ? ' warn' : ''}`));
-        d.append(head, ...o.clients.map((c) => { const row = el('div', null, 'odp-client'), x = c.match(/^(\d+\.) (.*)$/); row.append(el('span', x?.[1] || ''), el('span', x?.[2] || c)); return row; }), btn('Edit / geser data', () => edit(sheet, o)));
+        d.append(head, ...toSlots(o).map((c, i) => {
+          const row = el('div', null, `odp-client${c ? '' : ' empty'}`);
+          row.append(el('span', `${i + 1}.`), el('span', c || 'Kosong'));
+          row.tabIndex = 0; row.title = `Edit port ${i + 1}`;
+          row.onclick = () => edit(sheet, o, i);
+          row.onkeydown = (e) => { if (e.key === 'Enter') edit(sheet, o, i); };
+          return row;
+        }), btn('Edit / geser data', () => edit(sheet, o)));
         grid.append(d);
       });
       box.append(el('h3', sheet.title), grid);
@@ -84,7 +91,7 @@
     sheets = next; draw();
   }
 
-  function edit(sheet, odp) {
+  function edit(sheet, odp, focusPort) {
     const dlg = $('odpEdit'), slots = odp ? toSlots(odp) : Array(8).fill(''), moves = [];
     const [gw, group] = field('Kelompok / area', sheet?.title || '');
     const [nw, name] = field('Nama ODP', odp?.name || '');
@@ -92,14 +99,28 @@
     const [kw, kap] = field('Kapasitas (port)', odp?.kapasitas || (odp ? '' : 8), 'number');
     const ports = el('div');
     const others = sheets.flatMap((s) => s.odps).filter((o) => o !== odp);
-    const swap = (a, b) => { if (b < 0 || b >= slots.length) return; [slots[a], slots[b]] = [slots[b], slots[a]]; rows(); };
+    const swap = (a, b) => { [slots[a], slots[b]] = [slots[b], slots[a]]; rows(); };
+    kap.min = 1; kap.max = 128;
+    kap.onchange = () => {
+      const n = Math.min(parseInt(kap.value, 10) || 0, 128);
+      if (n < 1) return;
+      const used = slots.reduce((last, c, i) => (c.trim() ? i + 1 : last), 0);
+      if (n < used) alert(`Port ${used} masih terisi. Pindahkan atau kosongkan dulu.`);
+      slots.length = Math.max(n, used);
+      for (let i = 0; i < slots.length; i++) slots[i] ||= '';
+      kap.value = slots.length; rows();
+    };
     function rows() {
       ports.replaceChildren(...slots.map((client, i) => {
         const row = el('div', null, 'port-row'), input = el('input', null, 'input'), to = el('select', null, 'input');
         input.value = client; input.placeholder = 'Kosong'; input.oninput = () => { slots[i] = input.value; };
         to.append(new Option('Pindah ke...', ''), ...others.map((o, n) => new Option(o.name, n)));
         to.onchange = () => { if (!slots[i].trim()) return rows(); moves.push([others[to.value], slots[i].trim()]); slots[i] = ''; rows(); };
-        row.append(el('b', i + 1), input, btn('↑', () => swap(i, i - 1)), btn('↓', () => swap(i, i + 1)), to);
+        const port = el('select', null, 'input');
+        port.title = 'Nomor port (tukar isi)';
+        port.append(...slots.map((_, n) => new Option(`Port ${n + 1}`, n)));
+        port.value = i; port.onchange = () => swap(i, Number(port.value));
+        row.append(port, input, to, btn('Kosongkan', () => { slots[i] = ''; rows(); }));
         return row;
       }));
     }
@@ -129,10 +150,11 @@
       try { await save(next); dlg.close(); } catch (err) { alert(`Gagal menghapus: ${err.message}`); }
     };
     const actions = el('div', null, 'odp-actions');
-    actions.append(btn('+ Port', () => { slots.push(''); rows(); }), ...(odp ? [btn('Hapus ODP', remove, 'btn btn-danger btn-sm')] : []),
+    actions.append(btn('+ Port', () => { slots.push(''); if (kap.value) kap.value = slots.length; rows(); }), ...(odp ? [btn('Hapus ODP', remove, 'btn btn-danger btn-sm')] : []),
       btn('Batal', () => dlg.close()), btn('Simpan', submit, 'btn btn-primary btn-sm'));
     dlg.replaceChildren(el('h3', odp ? `Edit ${odp.name}` : 'Tambah ODP'), gw, nw, lw, kw, ports, actions);
     dlg.showModal();
+    if (focusPort != null) ports.children[focusPort]?.querySelector('input').focus();
   }
 
   const theme = (dark) => { document.body.classList.toggle('dark', dark); try { localStorage.setItem('bn-theme', dark ? 'dark' : 'light'); } catch {} };
@@ -313,7 +335,7 @@
   ['modalUsers', 'modalKpi', 'viewOdp', 'viewForm'].forEach((id) => watch.observe($(id), { attributes: true, attributeFilter: ['class'] }));
   ['odpTitle', 'formTitle'].forEach((id) => watch.observe($(id), { childList: true }));
 
-  let period = 'month', tab = 'full', homeData = null;
+  let period = 'month', tab = 'full', homeData = null, year = new Date().getFullYear(), kind = 'all';
   const KINDS = [['psb', 'PSB', '#2563eb'], ['mnt', 'Maintenance', '#d97706'], ['dist', 'Distribusi', '#0d9488'], ['cctv', 'CCTV', '#7c6fd6']];
   const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toLocaleDateString('en-CA'); };
   const dateOf = (r) => String(r.data?.tanggal || r.createdAt || '').slice(0, 10);
@@ -327,21 +349,39 @@
 
   async function loadHome() {
     try {
+      // Ambil bertahap supaya "Semua periode" tidak terpotong di 1000 baris
+      const allReports = async () => {
+        const out = [], cols = 'id:report->>id,category:report->>category,createdAt:report->>createdAt,owner:report->>owner,data:report->data';
+        for (;;) {
+          const batch = await window.bnRest(`reports?select=${cols}&order=created_at.desc,id.desc&limit=1000&offset=${out.length}`);
+          out.push(...batch);
+          if (batch.length < 1000) return out;
+        }
+      };
       const [reps, odps, online] = await Promise.all([
-        window.bnRest('reports?select=report&order=created_at.desc&limit=1000'),
+        allReports(),
         window.bnRest('odp_data?select=pop,sheets'),
         window.bnRest(`user_presence?select=name,role,last_seen&order=last_seen.desc&limit=20`).catch(() => [])
       ]);
-      homeData = { all: reps.map((r) => r.report), odps: odps.filter((r) => Array.isArray(r.sheets)), online };
+      homeData = { all: reps, odps: odps.filter((r) => Array.isArray(r.sheets)), online };
       drawHome();
     } catch (err) { fail($('adminHome'), err); }
   }
 
   function drawHome() {
     const { all, odps, online } = homeData;
-    const span = period === 'today' ? 1 : period === 'week' ? 7 : new Date().getDate();
-    const between = (from, to) => all.filter((r) => dateOf(r) >= day(from) && dateOf(r) <= day(to));
-    const now = between(span - 1, 0), diff = now.length - between(span * 2 - 1, span).length;
+    const today = day(), thisYear = Number(today.slice(0, 4));
+    const inRange = (from, to) => all.filter((r) => dateOf(r) >= from && dateOf(r) <= to);
+    let now = all, prev = null;
+    if (period === 'year') {
+      now = inRange(`${year}-01-01`, `${year}-12-31`);
+      prev = inRange(`${year - 1}-01-01`, `${year - 1}-${year === thisYear ? today.slice(5) : '12-31'}`);
+    } else if (period !== 'all') {
+      const span = period === 'today' ? 1 : period === 'week' ? 7 : new Date().getDate();
+      now = inRange(day(span - 1), today);
+      prev = inRange(day(span * 2 - 1), day(span));
+    }
+    const diff = prev ? now.length - prev.length : 0;
     const list = odps.flatMap((row) => row.sheets.flatMap((s) => s.odps.map((o) => ({ o, pop: row.pop, pct: o.kapasitas ? Math.round(o.clients.length / o.kapasitas * 100) : null }))));
     const groups = { full: list.filter((x) => x.pct >= 100), near: list.filter((x) => x.pct >= 75 && x.pct < 100), none: list.filter((x) => x.pct === null) };
     const sum = (items) => items.filter((x) => x.pct !== null).reduce((a, x) => [a[0] + x.o.clients.length, a[1] + x.o.kapasitas], [0, 0]);
@@ -349,10 +389,16 @@
     const active = online.filter((u) => Date.now() - Date.parse(u.last_seen) < 180000);
     const popName = (key) => POPS.find((p) => p[0] === key)?.[1] || key;
 
-    const tabs = box('view-toggle', ...[['today', 'Hari ini'], ['week', '7 Hari'], ['month', 'Bulan ini']].map(([k, t]) => btn(t, () => { period = k; drawHome(); }, k === period ? 'active' : '')));
+    const tabs = box('view-toggle', ...[['today', 'Hari ini'], ['week', '7 Hari'], ['month', 'Bulan ini'], ['year', 'Per tahun'], ['all', 'Semua periode']].map(([k, t]) => btn(t, () => { period = k; drawHome(); }, k === period ? 'active' : '')));
+    const years = [...new Set([thisYear, ...all.map((r) => Number(dateOf(r).slice(0, 4))).filter((y) => y > 2000)])].sort((a, b) => b - a);
+    const yearPick = el('select', null, 'input');
+    yearPick.setAttribute('aria-label', 'Pilih tahun');
+    yearPick.append(...years.map((y) => new Option(y, y)));
+    yearPick.value = year; yearPick.onchange = () => { year = Number(yearPick.value); drawHome(); };
+    const periodBar = box('period-bar', ...(period === 'year' ? [yearPick] : []), tabs);
     const stat = (label, value, note) => box('stat-card', el('span', label), el('strong', String(value)), el('small', note));
     const stats = box('home-grid',
-      stat('Total laporan', now.length, `${diff >= 0 ? '+' : ''}${diff} dari periode sebelumnya`),
+      stat('Total laporan', now.length, prev ? `${diff >= 0 ? '+' : ''}${diff} dari periode sebelumnya` : 'Sejak laporan pertama'),
       stat('Rincian kategori', now.length, KINDS.map(([k, t]) => `${t} ${now.filter((r) => r.category === k).length}`).join(' · ')),
       stat('Total ODP', list.length, `Port terpakai ${rate(sum(list))}% (${sum(list).join('/')})`),
       stat('ODP penuh', groups.full.length, `${groups.near.length} hampir penuh, ${groups.none.length} belum diisi`),
@@ -366,14 +412,40 @@
     const latest = panel('Laporan masuk terbaru', box('dash-scroll', ...all.slice(0, 8).map((r) => line(titleOf(r), `${KINDS.find((k) => k[0] === r.category)?.[1] || ''} · ${dateOf(r)} · ${who(r)}`,
       btn('Detail', () => { show('arsip'); $('devSearch').value = r.id; $('devSearch').dispatchEvent(new Event('input', { bubbles: true })); })))));
 
-    const n = period === 'today' ? 7 : span, days = Array.from({ length: n }, (_, i) => day(n - 1 - i));
-    const max = Math.max(1, ...days.map((d) => all.filter((r) => dateOf(r) === d).length));
-    const chart = box('dash-chart', ...days.map((d) => {
-      const col = box('dash-col', ...KINDS.map(([k, t, color]) => { const n = all.filter((r) => r.category === k && dateOf(r) === d).length, i = el('i'); i.style.cssText = `height:${n / max * 140}px;background:${color}`; i.title = `${t}: ${n}`; return i; }), el('small', d.slice(8)));
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const pad = (v) => String(v).padStart(2, '0');
+    let keys, label, unit = 'hari';
+    if (period === 'year') {
+      unit = `bulan, ${year}`;
+      keys = MONTHS.slice(0, year === thisYear ? Number(today.slice(5, 7)) : 12).map((_, i) => `${year}-${pad(i + 1)}`);
+      label = (k) => MONTHS[Number(k.slice(5)) - 1];
+    } else if (period === 'all') {
+      const found = all.map(dateOf).filter((d) => /^20\d\d-\d\d/.test(d) && d <= today).sort();
+      let y = Number((found[0] || today).slice(0, 4)), m = Number((found[0] || today).slice(5, 7));
+      keys = [];
+      while (`${y}-${pad(m)}` <= today.slice(0, 7)) { keys.push(`${y}-${pad(m)}`); if (++m > 12) { m = 1; y++; } }
+      unit = 'bulan'; label = (k) => `${MONTHS[Number(k.slice(5)) - 1]} ${k.slice(2, 4)}`;
+      if (keys.length > 24) { unit = 'tahun'; keys = [...new Set(keys.map((k) => k.slice(0, 4)))]; label = (k) => k; }
+    } else {
+      const n = period === 'month' ? new Date().getDate() : 7;
+      keys = Array.from({ length: n }, (_, i) => day(n - 1 - i));
+      label = (k) => String(Number(k.slice(8)));
+    }
+    const picked = KINDS.find((k) => k[0] === kind);
+    const shownReports = picked ? all.filter((r) => r.category === kind) : all;
+    const totals = keys.map((k) => shownReports.filter((r) => dateOf(r).startsWith(k)).length);
+    const max = Math.max(1, ...totals), color = picked?.[2] || '#2563eb';
+    const chart = box('dash-chart', ...keys.map((k, i) => {
+      const fill = el('i'); fill.style.cssText = `height:${totals[i] / max * 130}px;background:${color}`;
+      const col = box('dash-col', el('b', totals[i] || ''), fill, el('small', label(k)));
+      col.title = `${label(k)}: ${totals[i]} laporan`;
+      if (!picked) col.title += '\n' + KINDS.map(([c, t]) => `${t}: ${all.filter((r) => r.category === c && dateOf(r).startsWith(k)).length}`).join('\n');
       return col;
     }));
-    const legend = box('dash-legend', ...KINDS.map(([, t, color]) => { const s = el('span', `■ ${t}`); s.style.color = color; return s; }));
-    const trend = panel(period === 'today' ? 'Tren laporan 7 hari' : 'Tren laporan', legend, chart);
+    const chips = box('view-toggle', ...[['all', 'Semua'], ...KINDS].map(([k, t]) => btn(t, () => { kind = k; drawHome(); }, k === kind ? 'active' : '')));
+    const sumTren = totals.reduce((a, b) => a + b, 0);
+    const trend = panel(`Tren laporan per ${unit}`, chips, el('small', `${sumTren} laporan, tertinggi ${Math.max(0, ...totals)}`), box('dash-chart-wrap', chart));
+    trend.classList.add('dash-wide');
     const load = panel('Beban kapasitas per POP', ...POPS.map(([k, t]) => { const s = sum(list.filter((x) => x.pop === k)); return box('dash-item', el('b', t), el('small', s[1] ? `${s[0]}/${s[1]} port (${rate(s)}%)` : 'Belum ada data'), bar(rate(s), level(rate(s)))); }));
 
     const count = new Map();
@@ -384,7 +456,7 @@
       const last = all.find((r) => who(r).toLowerCase() === u.name.trim().toLowerCase()), min = Math.round((Date.now() - Date.parse(u.last_seen)) / 60000);
       return line(u.name, last ? `Laporan terakhir: ${titleOf(last)} (${dateOf(last)})` : 'Belum ada laporan', el('small', min < 3 ? 'Aktif' : min < 60 ? `${min} mnt lalu` : min < 1440 ? `${Math.round(min / 60)} jam lalu` : `${Math.round(min / 1440)} hari lalu`));
     })));
-    $('adminHome').replaceChildren(tabs, stats, box('home-cols', priority, latest, trend, load, ranking, activity));
+    $('adminHome').replaceChildren(periodBar, stats, box('home-cols', priority, latest, trend, load, ranking, activity));
   }
 
   const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
