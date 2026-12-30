@@ -1487,6 +1487,34 @@
     #sidebar > #sideLogout { margin-bottom: 40px; }
     .odp-info { font-weight: 400; margin-top: 4px; }
     .odp-item summary + div { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+    #sidebar .side-logo { flex: none; }
+    #sidebar > button, #sidebar summary { padding-top: 13px; padding-bottom: 13px; }
+    #sidebar > #sideLogout { margin-bottom: 16px; }
+    /* Arsip senada dengan sidebar */
+    .dev-topbar { background: #004aad; }
+    .filter-pill.active, .view-toggle button.active { background: #004aad; border-color: #004aad; color: #fff; }
+    /* Grafik teknisi tegak */
+    .vchart { display: flex; gap: 10px; overflow-x: auto; padding-top: 6px; }
+    .vcol { flex: 1 0 64px; text-align: center; font-size: 12px; }
+    .vtrack { height: 220px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .vtrack div { width: 32px; border-radius: 6px 6px 0 0; }
+    .vcol strong { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+    /* Kartu dan editor ODP */
+    .odp-item { border: 1px solid #93b4e0; background: #eef4ff; }
+    .odp-client { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+    .odp-item button { margin-top: 8px; }
+    #odpEdit { margin: auto; width: min(640px, 94vw); max-height: 90vh; padding: 18px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text); }
+    .odp-field { display: block; margin-top: 8px; font-size: 0.8rem; font-weight: 700; }
+    .port-row { display: grid; grid-template-columns: 24px 1fr auto auto 120px; gap: 6px; margin-top: 8px; align-items: center; }
+    .odp-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+    /* Mode gelap */
+    body.dark { --bg: #0b1220; --surface: #152033; --surface-soft: #1b2940; --border: #2b3b57; --border-strong: #42557a; --text: #e8eefb; --text-secondary: #c3cfe4; --text-muted: #9caac4; color-scheme: dark; }
+    body.dark.is-admin, body.dark.is-admin #modalKpi, body.dark.is-admin #modalUsers { background: var(--bg); }
+    body.dark #sidebar { background: linear-gradient(155deg, #12606b, #082552); }
+    body.dark :is(.app-header, .modal-box, .input, .textarea, .filter-pill:not(.active), .view-toggle, .odp-item, table th, table td) { background-color: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    body.dark .field-label { color: var(--text-secondary); }
+    body.dark .btn-outline { background: var(--surface-soft); color: var(--text); }
+    body.dark #kpiContent :is([style*="background:#eff6ff"], [style*="background:#f0f9ff"], [style*="background:#fffbeb"], [style*="background:#f0fdfa"]) { background: var(--surface-soft) !important; }
   </style>
 </head>
 <body>
@@ -1498,6 +1526,7 @@
     <details><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 17v-4M11 17V9M16 17V5"/></svg>Data ODP</summary><div id="popMenu"></div></details>
     <button type="button" data-page="kpi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 3 8-9M15 5h6v6M4 21h16"/></svg>Dashboard KPI</button>
     <div class="side-setting">Setting</div>
+    <button type="button" class="theme-btn">Mode gelap / terang</button>
     <button type="button" data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6"/></svg>Users</button>
     <button type="button" id="sideLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/></svg>Logout</button>
   </aside>
@@ -1507,10 +1536,12 @@
     <div class="input-with-btn" style="margin:12px 0;">
       <input type="search" id="odpSearch" class="input" placeholder="Cari ODP, lokasi, atau client" />
       <button type="button" class="btn btn-primary" id="odpImport">Import Excel POP ini</button>
+      <button type="button" class="btn btn-outline" id="odpAdd">+ Tambah ODP</button>
       <input type="file" id="odpFile" accept=".xlsx,.xls" class="hidden" />
     </div>
     <div id="odpList"></div>
   </section>
+  <dialog id="odpEdit" class="no-print"></dialog>
   <!-- =========================================================
        HEADER STICKY (5 IKON NAVIGASI)
        ========================================================= -->
@@ -1525,6 +1556,7 @@
       </button>
 
       <nav class="nav-icons" aria-label="Navigasi Utama">
+        <button type="button" class="nav-btn theme-btn" title="Mode gelap / terang" aria-label="Mode gelap / terang">◐</button>
         <!-- 1. Beranda -->
         <button type="button" class="nav-btn active-home" id="navHome" title="Beranda" aria-label="Beranda">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
