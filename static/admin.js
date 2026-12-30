@@ -52,13 +52,91 @@
         head.append(
           el('div', `Lokasi: ${o.lokasi || 'belum diisi'}`, 'odp-info'),
           el('div', o.kapasitas ? `Kapasitas: ${o.kapasitas} port, terisi ${o.clients.length}` : `Kapasitas: belum diisi, ${o.clients.length} client`, 'odp-info'));
-        d.append(head, ...o.clients.map((c) => el('div', c)));
+        d.append(head, ...o.clients.map((c) => el('div', c, 'odp-client')), btn('Edit / geser data', () => edit(sheet, o)));
         grid.append(d);
       });
       box.append(el('h3', sheet.title), grid);
     });
     if (!box.children.length) box.textContent = q ? 'Tidak ada yang cocok.' : 'Belum ada data. Klik "Import Excel POP ini".';
   }
+
+  function btn(text, fn, cls = 'btn btn-outline btn-sm') { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; }
+  function field(label, value, type = 'text') {
+    const w = el('label', label, 'odp-field'), i = el('input', null, 'input');
+    i.type = type; i.value = value; w.append(i); return [w, i];
+  }
+
+  // Posisi dalam array = nomor port, supaya port kosong tetap di tempatnya
+  const toSlots = (o) => {
+    const slots = [];
+    o.clients.forEach((c) => { const m = c.match(/^(\d+)\. (.*)$/); if (m) slots[m[1] - 1] = m[2]; });
+    return Array.from({ length: Math.max(slots.length, o.kapasitas || 8) }, (_, i) => slots[i] || '');
+  };
+  const toClients = (slots) => slots.map((c, i) => c.trim() ? `${i + 1}. ${c.trim()}` : '').filter(Boolean);
+
+  async function save(next) {
+    await window.bnRest('odp_data?on_conflict=pop', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: { pop, sheets: next }
+    });
+    sheets = next; draw();
+  }
+
+  function edit(sheet, odp) {
+    const dlg = $('odpEdit'), slots = odp ? toSlots(odp) : Array(8).fill(''), moves = [];
+    const [gw, group] = field('Kelompok / area', sheet?.title || '');
+    const [nw, name] = field('Nama ODP', odp?.name || '');
+    const [lw, lokasi] = field('Lokasi', odp?.lokasi || '');
+    const [kw, kap] = field('Kapasitas (port)', odp?.kapasitas || (odp ? '' : 8), 'number');
+    const ports = el('div');
+    const others = sheets.flatMap((s) => s.odps).filter((o) => o !== odp);
+    const swap = (a, b) => { if (b < 0 || b >= slots.length) return; [slots[a], slots[b]] = [slots[b], slots[a]]; rows(); };
+    function rows() {
+      ports.replaceChildren(...slots.map((client, i) => {
+        const row = el('div', null, 'port-row'), input = el('input', null, 'input'), to = el('select', null, 'input');
+        input.value = client; input.placeholder = 'Kosong'; input.oninput = () => { slots[i] = input.value; };
+        to.append(new Option('Pindah ke...', ''), ...others.map((o, n) => new Option(o.name, n)));
+        to.onchange = () => { if (!slots[i].trim()) return rows(); moves.push([others[to.value], slots[i].trim()]); slots[i] = ''; rows(); };
+        row.append(el('b', i + 1), input, btn('↑', () => swap(i, i - 1)), btn('↓', () => swap(i, i + 1)), to);
+        return row;
+      }));
+    }
+    rows();
+    const submit = async () => {
+      if (!name.value.trim()) return alert('Nama ODP wajib diisi.');
+      const next = structuredClone(sheets);
+      const find = (o) => { for (const [si, s] of sheets.entries()) { const oi = s.odps.indexOf(o); if (oi >= 0) return next[si].odps[oi]; } };
+      moves.forEach(([target, client]) => {
+        const t = find(target), list = toSlots(t), free = list.findIndex((c) => !c);
+        list[free < 0 ? list.length : free] = client; t.clients = toClients(list);
+      });
+      const data = { name: name.value.trim(), lokasi: lokasi.value.trim(), kapasitas: parseInt(kap.value, 10) || 0, clients: toClients(slots) };
+      const title = group.value.trim() || 'Lainnya';
+      let dest = next.find((s) => s.title === title);
+      if (!dest) next.push(dest = { title, odps: [] });
+      if (odp) {
+        const old = find(odp), from = next.find((s) => s.odps.includes(old));
+        if (from === dest) Object.assign(old, data);
+        else { from.odps.splice(from.odps.indexOf(old), 1); dest.odps.push(data); }
+      } else dest.odps.push(data);
+      try { await save(next.filter((s) => s.odps.length)); dlg.close(); } catch (err) { alert(`Gagal menyimpan: ${err.message}`); }
+    };
+    const remove = async () => {
+      if (!confirm(`Hapus ODP ${odp.name} beserta daftar client-nya?`)) return;
+      const next = sheets.map((s) => ({ ...s, odps: s.odps.filter((o) => o !== odp) })).filter((s) => s.odps.length);
+      try { await save(next); dlg.close(); } catch (err) { alert(`Gagal menghapus: ${err.message}`); }
+    };
+    const actions = el('div', null, 'odp-actions');
+    actions.append(btn('+ Port', () => { slots.push(''); rows(); }), ...(odp ? [btn('Hapus ODP', remove, 'btn btn-danger btn-sm')] : []),
+      btn('Batal', () => dlg.close()), btn('Simpan', submit, 'btn btn-primary btn-sm'));
+    dlg.replaceChildren(el('h3', odp ? `Edit ${odp.name}` : 'Tambah ODP'), gw, nw, lw, kw, ports, actions);
+    dlg.showModal();
+  }
+
+  const theme = (dark) => { document.body.classList.toggle('dark', dark); try { localStorage.setItem('bn-theme', dark ? 'dark' : 'light'); } catch {} };
+  try { theme(localStorage.getItem('bn-theme') === 'dark'); } catch {}
+  document.querySelectorAll('.theme-btn').forEach((b) => { b.onclick = () => theme(!document.body.classList.contains('dark')); });
+  $('odpAdd').onclick = () => edit(sheets[0], null);
 
   async function loadOdp() {
     const wanted = pop;
@@ -78,7 +156,7 @@
         .filter((s) => s.odps.length);
       const total = data.reduce((a, s) => a + s.odps.length, 0);
       if (!total) return alert('Tidak ditemukan blok "NO ODP" di file ini.');
-      if (!confirm(`Ganti data ${label} dengan ${total} ODP dari ${file.name}?`)) return;
+      if (!confirm(`Ganti data ${label} dengan ${total} ODP dari ${file.name}? Hasil edit sebelumnya akan tertimpa.`)) return;
       await window.bnRest('odp_data?on_conflict=pop', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: { pop: target, sheets: data }
