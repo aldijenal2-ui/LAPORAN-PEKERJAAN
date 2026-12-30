@@ -1601,6 +1601,8 @@
       }
 
       function updateHomeSummary() {
+        window.bnReports = state.reports;
+        window.bnOnReports?.();
         const total = state.reports.length;
         const photos = state.reports.reduce((s, r) => s + (Array.isArray(r.photos) ? r.photos.length : 0), 0);
         $('homeTotalReports').textContent = `${total} laporan`;
