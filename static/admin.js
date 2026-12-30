@@ -262,6 +262,55 @@
     } catch (err) { alert(`Ekspor gagal: ${err.message}`); }
   }
 
+  // Laporan PSB: nama pelanggan otomatis mengisi port kosong di ODP yang cocok
+  const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  async function addClient(report, toast) {
+    const d = report.data || {}, client = String(d.namaPelanggan || '').trim();
+    if (report.category !== 'psb' || !client) return;
+    const say = (msg, type = 'info') => setTimeout(() => toast(msg, type, 7000), 3000);
+    try {
+      const rows = (await window.bnRest('odp_data?select=pop,sheets')).filter((r) => Array.isArray(r.sheets));
+      const all = rows.flatMap((row) => row.sheets.flatMap((s) => s.odps.map((o) => ({ row, o }))));
+      if (all.some(({ o }) => o.clients.some((c) => norm(c.replace(/^\d+\.\s*/, '')) === norm(client)))) return;
+      const odp = norm(d.odp), alamat = norm(d.alamat), popName = norm(d.popTerkait).replace(/^pop/, '');
+      let found = odp ? all.filter(({ o }) => norm(o.name) === odp) : [];
+      if (!found.length) found = all.filter(({ o }) => { const l = norm(o.lokasi); return l.length >= 4 && (l === odp || alamat.includes(l)); });
+      if (found.length > 1 && popName) found = found.filter(({ row }) => norm(POPS.find((p) => p[0] === row.pop)?.[1]).includes(popName));
+      if (found.length !== 1) return say(`${client} belum masuk ODP: ${found.length ? 'ada lebih dari satu ODP yang cocok' : 'nama/lokasi ODP tidak ditemukan'}.`, 'error');
+      const { row, o } = found[0], slots = toSlots(o);
+      let port = slots.findIndex((c) => !c);
+      if (port < 0) return say(`${client} belum masuk: ODP ${o.name} penuh.`, 'error');
+      slots[port] = client; o.clients = toClients(slots);
+      const saved = await window.bnRest(`odp_data?pop=eq.${row.pop}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { sheets: row.sheets } });
+      if (!saved.length) throw new Error('akun ini belum diizinkan mengubah data ODP');
+      say(`${client} masuk ke ${o.name}, port ${port + 1}.`, 'success');
+    } catch (err) { say(`${client} belum masuk ODP: ${err.message}`, 'error'); }
+  }
+  window.bnOnSaved = addClient;
+
+  // Daftar nama ODP sebagai saran saat teknisi mengisi kolom ODP
+  async function suggestOdp() {
+    try {
+      const rows = await window.bnRest('odp_data?select=sheets');
+      const list = el('datalist'); list.id = 'odpNames';
+      rows.filter((r) => Array.isArray(r.sheets)).forEach((r) => r.sheets.forEach((s) => s.odps.forEach((o) => list.append(new Option(o.lokasi, o.name)))));
+      $('odpNames')?.remove(); document.body.append(list);
+    } catch {}
+  }
+  $('dynamicFields').addEventListener('focusin', (e) => { if (e.target.id === 'f_odp') e.target.setAttribute('list', 'odpNames'); });
+
+  // Judul header biru mengikuti halaman yang sedang terbuka
+  const shown = (id) => !$(id).classList.contains('hidden');
+  function head() {
+    $('pageTitle').textContent = shown('modalUsers') ? 'Users' : shown('modalKpi') ? 'Dashboard KPI'
+      : shown('viewOdp') ? `Data ODP - ${$('odpTitle').textContent}`
+      : shown('viewForm') && !user?.role.includes('admin') ? $('formTitle').textContent : 'Dashboard';
+    $('pageUser').textContent = user ? `${user.name} (${user.role})` : '';
+  }
+  const watch = new MutationObserver(head);
+  ['modalUsers', 'modalKpi', 'viewOdp', 'viewForm'].forEach((id) => watch.observe($(id), { attributes: true, attributeFilter: ['class'] }));
+  ['odpTitle', 'formTitle'].forEach((id) => watch.observe($(id), { childList: true }));
+
   const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
 
   function show(page) {
@@ -300,6 +349,8 @@
 
   window.bnOnUser = (u) => {
     user = u;
+    head();
+    suggestOdp();
     timers.forEach(clearInterval);
     beat();
     timers = [setInterval(beat, 60000), setInterval(online, 60000)];
