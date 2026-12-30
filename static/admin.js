@@ -161,9 +161,108 @@
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: { pop: target, sheets: data }
       });
+      await saveTemplate(target, file);
       await loadOdp();
     } catch (err) { alert(`Import gagal: ${err.message}`); }
   }
+
+  // File Excel asli disimpan sebagai cetakan, supaya hasil ekspor formatnya sama
+  async function saveTemplate(target, file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    await window.bnRest('odp_data?on_conflict=pop', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: { pop: `${target}__template`, sheets: btoa(bin) }
+    });
+  }
+
+  const loadExcelJs = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => {
+    const s = el('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    s.onload = ok; s.onerror = () => no(new Error('Library Excel gagal dimuat, cek internet.'));
+    document.head.append(s);
+  });
+
+  const text = (cell) => String(cell.text ?? '').trim();
+  const blocksOf = (ws) => {
+    const out = [];
+    ws.eachRow((row, r) => row.eachCell((cell, c) => { if (text(cell).toUpperCase() === 'NO ODP') out.push({ r, c }); }));
+    return out;
+  };
+  const portRows = (ws, { r, c }) => { let n = 0; while (/^\d+$/.test(text(ws.getCell(r + 4 + n, c)))) n++; return n; };
+
+  function fillBlock(ws, b, o) {
+    const { r, c } = b, slots = o ? toSlots(o) : [], have = portRows(ws, b);
+    ws.getCell(r, c + 1).value = o ? o.name : null;
+    ws.getCell(r + 1, c + 1).value = o ? o.lokasi : null;
+    ws.getCell(r + 2, c + 1).value = o?.kapasitas || null;
+    for (let i = 0; i < Math.max(have, slots.length); i++) {
+      if (i >= have) {
+        if (!slots[i]) continue;
+        const no = ws.getCell(r + 4 + i, c), nm = ws.getCell(r + 4 + i, c + 1);
+        no.value = i + 1;
+        no.style = { ...ws.getCell(r + 4, c).style }; nm.style = { ...ws.getCell(r + 4, c + 1).style };
+      }
+      ws.getCell(r + 4 + i, c + 1).value = slots[i] || null;
+    }
+  }
+
+  // Blok baru meniru gaya blok pertama di file asli
+  function newBlock(ws, src, model, r, c, ports) {
+    for (let i = 0; i < 4 + ports; i++) for (let k = 0; k < 2; k++) {
+      const from = src.getCell(model.r + Math.min(i, 4), model.c + k), to = ws.getCell(r + i, c + k);
+      to.style = { ...from.style };
+      if (i < 4 && (k === 0 || i === 3)) to.value = from.value;
+      else if (i >= 4 && k === 0) to.value = i - 3;
+    }
+    return { r, c };
+  }
+
+  async function exportOdp(file) {
+    const label = POPS.find((p) => p[0] === pop)[1];
+    try {
+      if (!sheets.length) return alert('Belum ada data untuk diekspor.');
+      if (file) await saveTemplate(pop, file);
+      const rows = await window.bnRest(`odp_data?select=sheets&pop=eq.${pop}__template`);
+      if (!rows[0]) { alert(`Pilih file Excel asli ${label} sekali saja sebagai contoh format.`); return $('odpTemplate').click(); }
+      await loadExcelJs();
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(Uint8Array.from(atob(rows[0].sheets), (ch) => ch.charCodeAt(0)).buffer);
+      const base = wb.worksheets.find((w) => blocksOf(w).length), model = blocksOf(base)[0];
+      wb.worksheets.forEach((ws) => {
+        const blocks = blocksOf(ws);
+        if (!blocks.length) return;
+        const data = [...(sheets.find((s) => s.title === ws.name.trim())?.odps || [])];
+        const spare = [];
+        blocks.forEach((b) => {
+          const i = data.findIndex((o) => o.name === text(ws.getCell(b.r, b.c + 1)));
+          if (i < 0) spare.push(b); else fillBlock(ws, b, data.splice(i, 1)[0]);
+        });
+        spare.forEach((b) => { if (data.length || text(ws.getCell(b.r, b.c + 1))) fillBlock(ws, b, data.shift()); });
+        let r = ws.rowCount + 3;
+        while (data.length) {
+          const group = data.splice(0, 4), ports = Math.max(...group.map((o) => toSlots(o).length));
+          group.forEach((o, n) => fillBlock(ws, newBlock(ws, base, model, r, model.c + n * 3, ports), o));
+          r += ports + 6;
+        }
+      });
+      sheets.filter((s) => !wb.worksheets.some((w) => w.name.trim() === s.title)).forEach((s) => {
+        const ws = wb.addWorksheet(s.title.replace(/[\\/*?:\[\]]/g, ' ').slice(0, 31));
+        for (let i = 1; i <= 12; i++) ws.getColumn(i).width = base.getColumn(i).width;
+        let r = 2;
+        for (let i = 0; i < s.odps.length; i += 4) {
+          const group = s.odps.slice(i, i + 4), ports = Math.max(...group.map((o) => toSlots(o).length));
+          group.forEach((o, n) => fillBlock(ws, newBlock(ws, base, model, r, 2 + n * 3, ports), o));
+          r += ports + 6;
+        }
+      });
+      const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+      const a = el('a'); a.href = url; a.download = `FORM DATA ODP DAN ONT ${label}.xlsx`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) { alert(`Ekspor gagal: ${err.message}`); }
+  }
+
+  const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
 
   function show(page) {
     ['modalKpi','modalUsers','modalSettings','devPanel','viewOdp'].forEach((id) => $(id).classList.add('hidden'));
@@ -185,9 +284,20 @@
     beat();
     timers = [setInterval(beat, 60000), setInterval(online, 60000)];
     const admin = u.role === 'admin';
+    document.body.classList.add('side');
     document.body.classList.toggle('is-admin', admin);
-    if (!admin) return;
-    $('sideName').textContent = u.name;
+    if (!admin) {
+      $('sideName').textContent = u.name;
+      $('viewOdp').classList.add('hidden');
+      // Menu mengikuti hak akses yang sudah diatur aplikasi pada tombol aslinya
+      setTimeout(() => {
+        document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('hidden', $(b.dataset.nav).classList.contains('hidden')));
+        mark('navHome');
+      }, 0);
+      return;
+    }
+    $('sideName').textContent = 'Admin';
+    $('whoami').textContent = 'Admin';
     show('home');
   };
 
@@ -196,6 +306,14 @@
     $('popMenu').append(b);
   });
   $('sidebar').addEventListener('click', (e) => {
+    const t = e.target.closest('button[data-nav]');
+    if (t) {
+      ['modalKpi','modalSettings','devPanel'].forEach((id) => $(id).classList.add('hidden'));
+      document.body.classList.remove('menu-open');
+      mark(t.dataset.nav);
+      $(t.dataset.nav).click();
+      return;
+    }
     const b = e.target.closest('button[data-page]');
     if (!b) return;
     if (b.dataset.pop) pop = b.dataset.pop;
@@ -205,5 +323,7 @@
   $('menuToggle').addEventListener('click', () => document.body.classList.toggle('menu-open'));
   $('odpSearch').addEventListener('input', draw);
   $('odpImport').addEventListener('click', () => $('odpFile').click());
+  $('odpExport').addEventListener('click', () => exportOdp());
+  $('odpTemplate').addEventListener('change', (e) => { if (e.target.files[0]) exportOdp(e.target.files[0]); e.target.value = ''; });
   $('odpFile').addEventListener('change', (e) => { if (e.target.files[0]) importOdp(e.target.files[0]); e.target.value = ''; });
 })();
