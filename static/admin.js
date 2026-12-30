@@ -278,6 +278,26 @@
     }
   }
 
+  // Laporan dihitung untuk akun ini kalau dia pembuatnya atau namanya ditulis di kolom teknisi
+  function myKpi() {
+    if (!user || user.role === 'admin') return;
+    const me = user.name.trim().toLowerCase(), month = $('myKpiMonth').value;
+    const mine = (window.bnReports || []).filter((r) => {
+      if (month && !String(r.data?.tanggal || r.createdAt || '').startsWith(month)) return false;
+      const names = [r.owner, ...Object.entries(r.data || {}).filter(([k]) => /^teknisi/i.test(k)).map(([, v]) => v)]
+        .flatMap((v) => String(v || '').split(/[,&\/+]|\bdan\b/i)).map((n) => n.trim().toLowerCase());
+      return names.includes(me);
+    });
+    const items = [['PSB / MIG / DISM', 'psb'], ['Maintenance', 'mnt'], ['Distribusi', 'dist'], ['CCTV', 'cctv']];
+    $('myKpiTitle').textContent = `KPI ${user.name}`;
+    $('myKpiCards').replaceChildren(...[['Total Pekerjaan'], ...items].map(([label, key]) => {
+      const card = el('div', label, 'stat-card');
+      card.append(el('strong', String(key ? mine.filter((r) => r.category === key).length : mine.length)));
+      return card;
+    }));
+  }
+  window.bnOnReports = myKpi;
+
   window.bnOnUser = (u) => {
     user = u;
     timers.forEach(clearInterval);
@@ -288,6 +308,8 @@
     document.body.classList.toggle('is-admin', admin);
     if (!admin) {
       $('sideName').textContent = u.name;
+      $('myKpiMonth').value = new Date().toLocaleDateString('en-CA').slice(0, 7);
+      myKpi();
       $('viewOdp').classList.add('hidden');
       // Menu mengikuti hak akses yang sudah diatur aplikasi pada tombol aslinya
       setTimeout(() => {
@@ -322,6 +344,7 @@
   $('sideLogout').addEventListener('click', () => $('btnSettingsLogout').click());
   $('menuToggle').addEventListener('click', () => document.body.classList.toggle('menu-open'));
   $('odpSearch').addEventListener('input', draw);
+  $('myKpiMonth').addEventListener('input', myKpi);
   $('odpImport').addEventListener('click', () => $('odpFile').click());
   $('odpExport').addEventListener('click', () => exportOdp());
   $('odpTemplate').addEventListener('change', (e) => { if (e.target.files[0]) exportOdp(e.target.files[0]); e.target.value = ''; });
