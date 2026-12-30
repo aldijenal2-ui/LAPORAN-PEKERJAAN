@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
   <title>Laporan Pekerjaan</title>
   <style>
     :root {
@@ -1509,10 +1509,6 @@
     .odp-field { display: block; margin-top: 8px; font-size: 0.8rem; font-weight: 700; }
     .port-row { display: grid; grid-template-columns: 24px 1fr auto auto 120px; gap: 6px; margin-top: 8px; align-items: center; }
     .odp-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-    /* Mode gelap: warna terang dibalik, jadi kontras teks tetap sama seperti mode terang */
-    html:has(body.dark) { filter: invert(1) hue-rotate(180deg); background: #111; color-scheme: light; }
-    body.dark :is(#sidebar, .dev-topbar, img:not(.side-logo), video, canvas, iframe), body.dark dialog { filter: invert(1) hue-rotate(180deg); }
-    body.dark dialog :is(img, canvas) { filter: none; }
     #sidebar > .theme-btn { font-size: 2.2rem; line-height: 1; padding-top: 6px; padding-bottom: 6px; }
     .dev-topbar { background: linear-gradient(90deg, #4cc4da, #1670bc 45%, #004aad); border-bottom: 3px solid #fff; }
     .dev-topbar .dev-btn { background: rgba(0, 30, 90, 0.35); }
@@ -1546,6 +1542,40 @@
     body.is-admin #myKpi, body.side:not(.is-admin) :is(#technicianLauncher, .launcher-intro, #technicianHomeSummary) { display: none; }
     #myKpiCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
     #myKpiCards strong { display: block; font-size: 2rem; }
+
+    /* Font tunggal */
+    body, body *, body *::before, body *::after { font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important; }
+    #whoami, #pageUser { display: none; }
+    /* Kartu ODP */
+    .odp-badge { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; background: #dcfce7; color: #166534; }
+    .odp-badge.warn { background: #fef3c7; color: #92400e; }
+    .odp-badge.full { background: #fee2e2; color: #991b1b; }
+    .odp-client { display: grid; grid-template-columns: 28px 1fr; padding: 7px 10px; }
+    @media screen {
+      body.dark { color-scheme: dark; --bg: #0a1222; --surface: #111c33; --surface-soft: #16233f; --border: #25365a; --border-strong: #34486f; --text: #e8eefc; --text-secondary: #b6c3de; --text-muted: #8c9bbb; --navy: #e8eefc;
+        --psb-soft: #13254a; --psb-border: #2b4a86; --mnt-soft: #33260f; --mnt-border: #6b4d12; --dist-soft: #0d2e31; --dist-border: #17605a; --danger-soft: #35161c; --danger-border: #7f2a34; --success-soft: #0f2e20; background: var(--bg); color: var(--text); }
+      body.dark.side, body.dark.side #modalKpi, body.dark.side #modalUsers, body.dark .dev-panel { background: var(--bg); }
+      body.dark :is(.card, .stat-card, .report-card, .launcher-card, .modal-box, .field-group, .input, .textarea, select, .btn-outline, .filter-pill, .view-toggle, .view-toggle button, .checks label, .app-header, table, th, td, #viewForm > *) { background-color: var(--surface); color: var(--text); border-color: var(--border); }
+      body.dark :is(.btn-soft, .badge-neutral, .nav-btn, th) { background: var(--surface-soft); color: var(--text); }
+      body.dark :is(.filter-pill.active, .view-toggle button.active) { background: #1d5fd1; border-color: #1d5fd1; color: #fff; }
+      body.dark #viewForm :is(div, section)[class] { border-color: var(--border); }
+      body.dark :is(.form-topbar, .field-card, .photo-section, .custom-section, .dropzone, .empty-state) { background: var(--surface); }
+      body.dark :is(label, h2, h3, h4, strong, summary) { color: inherit; }
+      body.dark #modalKpi [style*="background"]:not([style*="background:#d97706"], [style*="background:#2563eb"], [style*="background:#0d9488"], .vtrack div) { background: var(--surface) !important; }
+      body.dark #sidebar { background: linear-gradient(160deg, #155e75, #0f3d73 55%, #0a2152); }
+      body.dark .dev-topbar { background: linear-gradient(90deg, #2f9fc4, #1670bc 55%, #0a4f9e); border-bottom-color: #25365a; }
+      body.dark .photo-dropzone { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text-muted); }
+      body.dark .field-label { color: var(--text-secondary); }
+      body.dark #savedBanner { border-color: #1f6b45 !important; color: #86efac !important; }
+      body.dark :is(.filter-pill.active, .view-toggle button.active) { background: #1d5fd1 !important; border-color: #38bdf8 !important; color: #fff !important; }
+      body.dark .odp-item { background: #111c33; border-color: #38bdf8; }
+      body.dark .odp-item summary + div { border-color: var(--border); }
+      body.dark .odp-client { background: #1b2a47; border-color: #34486f; }
+      body.dark .odp-badge { background: #12351f; color: #6ee7a0; }
+      body.dark .odp-badge.warn { background: #3a2c0c; color: #fbbf24; }
+      body.dark .odp-badge.full { background: #3f1519; color: #fca5a5; }
+      body.dark .odp-item .btn { background: #16233f; }
+    }
   </style>
 </head>
 <body>
@@ -2115,8 +2145,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=7"></script>
-  <script src="admin.js?v=7"></script>
+  <script src="app.js?v=8"></script>
+  <script src="admin.js?v=8"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
