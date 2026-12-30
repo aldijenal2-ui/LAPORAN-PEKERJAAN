@@ -1024,6 +1024,7 @@
             headers: { Prefer: 'return=minimal' },
             body: { id: saved.id, category: saved.category, report: saved }
           });
+          window.bnOnSaved?.(saved, showToast);
           return saved;
         }
         if (url === 'reports/batch' && method === 'POST') {
@@ -1064,6 +1065,7 @@
               headers: { Prefer: 'return=minimal' },
               body: { category: saved.category, report: saved, updated_at: now }
             });
+            window.bnOnSaved?.(saved, showToast);
             return saved;
           }
         }
@@ -2035,6 +2037,11 @@
         return state.reports.filter((r) => {
           if (state.allowedCategory && !state.allowedCategory.includes(r.category)) return false;
           if (state.devFilter !== 'all' && r.category !== state.devFilter) return false;
+          const tgl = String(r.data?.tanggal || r.createdAt || '').slice(0, 10);
+          const [dari, sampai, tek, pop] = ['fDari', 'fSampai', 'fTeknisi', 'fPop'].map((id) => $(id).value);
+          if ((dari && tgl < dari) || (sampai && tgl > sampai)) return false;
+          if (tek && String(r.data?.teknisi || r.owner || '').trim().toLowerCase() !== tek) return false;
+          if (pop && String(r.data?.popTerkait || '').trim().toLowerCase() !== pop) return false;
           if (!q) return true;
           const hay = [
             r.id,
@@ -2049,7 +2056,19 @@
         });
       }
 
+      function fillArsipOptions() {
+        [['fTeknisi', 'Semua teknisi', (r) => r.data?.teknisi || r.owner], ['fPop', 'Semua POP', (r) => r.data?.popTerkait]].forEach(([id, all, get]) => {
+          const box = $(id), now = box.value;
+          const found = new Map(state.reports.map((r) => String(get(r) || '').trim()).filter(Boolean).map((v) => [v.toLowerCase(), v]));
+          box.replaceChildren(new Option(all, ''), ...[...found].sort().map(([k, v]) => new Option(v, k)));
+          box.value = found.has(now) ? now : '';
+        });
+      }
+      ['fDari', 'fSampai', 'fTeknisi', 'fPop'].forEach((id) => $(id).addEventListener('change', () => { state.devPage = 1; renderDevPanel(); }));
+      $('fReset').addEventListener('click', () => { ['fDari', 'fSampai', 'fTeknisi', 'fPop'].forEach((id) => { $(id).value = ''; }); state.devPage = 1; renderDevPanel(); });
+
       function renderDevPanel() {
+        fillArsipOptions();
         const total = state.reports.length;
         const psb = state.reports.filter((r) => r.category === 'psb').length;
         const mnt = state.reports.filter((r) => r.category === 'mnt').length;
