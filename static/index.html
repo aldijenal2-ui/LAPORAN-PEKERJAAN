@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap" />
   <title>Laporan Pekerjaan</title>
   <style>
     :root {
@@ -1443,9 +1444,73 @@
       #modalLogin .modal-footer button { width: 100%; padding: 12px; }
       .login-logo { width: 190px; display: block; }
     }
+  
+    #sidebar, #menuToggle { display: none; }
+    body.is-admin { padding-left: 264px; }
+    body.is-admin .app-header, body.is-admin .main-container { display: none; }
+    body.is-admin #sidebar { display: flex; position: fixed; inset: 0 auto 0 0; width: 264px; z-index: 90; flex-direction: column; overflow-y: auto; color: #fff; background: linear-gradient(155deg, #5ce1e6 0%, #38a8d0 30%, #1670bc 72%, #004aad 100%); }
+    #sidebar .side-logo { width: 160px; margin: 16px 20px; filter: brightness(0) invert(1); }
+    .side-user { padding: 8px 24px 16px; border-bottom: 3px solid #fff; font-size: 1.3rem; font-weight: 800; }
+    #sidebar button, #sidebar summary { display: block; width: 100%; text-align: left; background: none; border: 0; color: #fff; font: 700 0.95rem inherit; font-family: inherit; padding: 13px 24px; cursor: pointer; text-transform: uppercase; }
+    #popMenu button { padding: 8px 24px 8px 40px; text-transform: none; }
+    #sidebar button:hover, #sidebar button.active { background: rgba(0, 30, 90, 0.35); }
+    #sidebar .side-setting { margin-top: auto; padding: 20px 24px 4px; font-weight: 800; }
+    body.is-admin .dev-panel, body.is-admin #modalKpi, body.is-admin #modalUsers { left: 264px; }
+    body.is-admin #modalKpi, body.is-admin #modalUsers { background: #fff; backdrop-filter: none; }
+    body.is-admin #btnCloseKpi, body.is-admin #btnCloseUsers, body.is-admin #btnCloseDev { display: none; }
+    #viewOdp { padding: 24px; }
+    .odp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 8px 0 24px; align-items: start; }
+    .odp-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: #fff; font-size: 0.85rem; }
+    .odp-item summary { font-weight: 800; cursor: pointer; }
+    #onlineList { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .online-pill { background: var(--success-soft); color: #166534; border-radius: 99px; padding: 3px 10px; font-size: 0.8rem; }
+    @media (max-width: 720px) {
+      body.is-admin { padding: 52px 0 0; }
+      body.is-admin #sidebar { transform: translateX(-100%); }
+      body.is-admin.menu-open #sidebar { transform: none; }
+      body.is-admin #menuToggle { display: block; position: fixed; top: 8px; right: 8px; z-index: 95; }
+      body.is-admin .dev-panel, body.is-admin #modalKpi, body.is-admin #modalUsers { left: 0; top: 52px; }
+    }
+    body.is-admin, #sidebar { font-family: Merriweather, Georgia, serif; }
+    #sidebar svg { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #sidebar button, #sidebar summary { display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 0.9rem; }
+    #sidebar summary::after { content: "▾"; margin-left: auto; }
+    #sidebar .side-user { display: flex; align-items: center; gap: 18px; font-weight: 900; }
+    .side-user svg { width: 62px !important; height: 62px !important; padding: 12px; border-radius: 50%; background: #3f63bd; }
+    #sidebar .side-setting ~ button { text-transform: none; font-size: 1rem; }
+    body.is-admin .btn-primary { background: #004aad; border-color: #004aad; }
+    #sidebar .side-logo { filter: none; }
+    body.is-admin { background: #fff; }
+    #sidebar > button, #sidebar summary { font-size: 1.02rem; padding-top: 18px; padding-bottom: 18px; }
+    #sidebar > .side-setting ~ button { font-size: 1.1rem; padding-top: 16px; padding-bottom: 16px; }
+    #sidebar > .side-setting { font-size: 1.1rem; }
+    #sidebar > #sideLogout { margin-bottom: 40px; }
+    .odp-info { font-weight: 400; margin-top: 4px; }
+    .odp-item summary + div { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
   </style>
 </head>
 <body>
+  <aside id="sidebar" class="no-print">
+    <img class="side-logo" src="logo-white.png" alt="Bestari Network" />
+    <div class="side-user"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3zM19 19c0 2-3 2-6 2"/></svg><span id="sideName">Admin</span></div>
+    <button type="button" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-4M12 16V8M17 16v-6"/></svg>Dashboard</button>
+    <button type="button" data-page="arsip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
+    <details><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 17v-4M11 17V9M16 17V5"/></svg>Data ODP</summary><div id="popMenu"></div></details>
+    <button type="button" data-page="kpi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 3 8-9M15 5h6v6M4 21h16"/></svg>Dashboard KPI</button>
+    <div class="side-setting">Setting</div>
+    <button type="button" data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6"/></svg>Users</button>
+    <button type="button" id="sideLogout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/></svg>Logout</button>
+  </aside>
+  <button type="button" id="menuToggle" class="btn btn-primary btn-sm no-print">Menu</button>
+  <section id="viewOdp" class="hidden no-print">
+    <h2 id="odpTitle">Data ODP</h2>
+    <div class="input-with-btn" style="margin:12px 0;">
+      <input type="search" id="odpSearch" class="input" placeholder="Cari ODP, lokasi, atau client" />
+      <button type="button" class="btn btn-primary" id="odpImport">Import Excel POP ini</button>
+      <input type="file" id="odpFile" accept=".xlsx,.xls" class="hidden" />
+    </div>
+    <div id="odpList"></div>
+  </section>
   <!-- =========================================================
        HEADER STICKY (5 IKON NAVIGASI)
        ========================================================= -->
@@ -1842,6 +1907,8 @@
     <div class="modal-box modal-lg">
       <div class="modal-header"><h3>Akun Teknisi</h3><button type="button" class="btn btn-outline btn-sm" id="btnCloseUsers">&times;</button></div>
       <div class="modal-body">
+        <div id="onlineList"></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('btnSettingsChangePass').click()">Ganti Sandi Admin</button>
         <form id="formUser" method="post" class="loc-tools">
           <input id="newUsername" class="input" placeholder="username" autocapitalize="none" required />
           <input id="newName" class="input" placeholder="Nama teknisi" required />
@@ -1963,6 +2030,7 @@
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
   <script src="app.js"></script>
+  <script src="admin.js"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
