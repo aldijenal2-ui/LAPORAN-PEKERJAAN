@@ -1,7 +1,7 @@
 // Sidebar admin, Data ODP per POP, dan status akun aktif
 (() => {
   const $ = (id) => document.getElementById(id);
-  const POPS = [['sukamakmur','POP Sukamakmur'],['gunungbatu','POP Gunung Batu'],['tjcpty','POP TJ / CPTY'],['kds','POP KDS'],['khayangan','POP Khayangan']];
+  const POPS = [['sukamakmur','POP Sukamakmur'],['gunungbatu','POP Gunung Batu'],['tjcpty','POP Tinggarjaya'],['kds','POP Kebon Danas'],['khayangan','POP Khayangan'],['psty','POP PSTY']];
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   let user = null, pop = POPS[0][0], sheets = [], timers = [];
   const fail = (box, err) => { box.textContent = `Gagal: ${err.message}. Pastikan supabase-setup.sql sudah dijalankan.`; };
