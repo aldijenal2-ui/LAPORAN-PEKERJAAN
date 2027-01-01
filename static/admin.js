@@ -336,6 +336,7 @@
   ['odpTitle', 'formTitle'].forEach((id) => watch.observe($(id), { childList: true }));
 
   let period = 'month', tab = 'full', homeData = null, year = new Date().getFullYear(), kind = 'all';
+  let group = 'five';
   const KINDS = [['psb', 'PSB', '#2563eb'], ['mnt', 'Maintenance', '#d97706'], ['dist', 'Distribusi', '#0d9488'], ['cctv', 'CCTV', '#7c6fd6']];
   const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toLocaleDateString('en-CA'); };
   const dateOf = (r) => String(r.data?.tanggal || r.createdAt || '').slice(0, 10);
@@ -389,64 +390,125 @@
     const active = online.filter((u) => Date.now() - Date.parse(u.last_seen) < 180000);
     const popName = (key) => POPS.find((p) => p[0] === key)?.[1] || key;
 
-    const tabs = box('view-toggle', ...[['today', 'Hari ini'], ['week', '7 Hari'], ['month', 'Bulan ini'], ['year', 'Per tahun'], ['all', 'Semua periode']].map(([k, t]) => btn(t, () => { period = k; drawHome(); }, k === period ? 'active' : '')));
+    const tabs = box('view-toggle', ...[['today', 'Harian'], ['week', '7 Hari'], ['month', 'Bulanan'], ['year', 'Pertahun'], ['all', 'Semua periode']].map(([k, t]) => btn(t, () => { period = k; drawHome(); }, k === period ? 'active' : '')));
     const years = [...new Set([thisYear, ...all.map((r) => Number(dateOf(r).slice(0, 4))).filter((y) => y > 2000)])].sort((a, b) => b - a);
     const yearPick = el('select', null, 'input');
     yearPick.setAttribute('aria-label', 'Pilih tahun');
     yearPick.append(...years.map((y) => new Option(y, y)));
     yearPick.value = year; yearPick.onchange = () => { year = Number(yearPick.value); drawHome(); };
     const periodBar = box('period-bar', ...(period === 'year' ? [yearPick] : []), tabs);
-    const stat = (label, value, note) => box('stat-card', el('span', label), el('strong', String(value)), el('small', note));
+    const ICONS = {
+      bars: 'M5 20v-7M12 20V5M19 20V9', list: 'M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1',
+      db: 'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0', plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',
+      wifi: 'M3 9c5-5 13-5 18 0M6.5 13c3-3 8-3 11 0M10 17c1-1 3-1 4 0'
+    };
+    const svg = (html, cls) => { const s = el('span', null, cls); s.innerHTML = html; return s; };
+    // Dengan data: jumlah laporan 14 hari terakhir. Tanpa data: ombak hiasan.
+    const wave = (values) => {
+      const v = values || [2, 3, 2, 5, 4, 6, 5, 9], top = Math.max(1, ...v);
+      const pts = v.map((n, i) => `${(i / (v.length - 1) * 100).toFixed(1)},${(38 - n / top * 32).toFixed(1)}`).join(' ');
+      return svg(`<svg viewBox="0 0 100 40" preserveAspectRatio="none"><polygon points="0,40 ${pts} 100,40" fill="currentColor" opacity=".14"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`, 'kpi-wave');
+    };
+    const last14 = Array.from({ length: 14 }, (_, i) => all.filter((r) => dateOf(r) === day(13 - i)).length);
+    const stat = (label, value, note, icon, color, values) => {
+      const card = box('stat-card kpi', wave(values), svg(`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[icon]}"/></svg>`, 'kpi-icon'),
+        box('kpi-text', el('span', label), el('strong', String(value))), el('small', note));
+      card.style.setProperty('--c', color);
+      return card;
+    };
+    const online_ = active.filter((u) => u.role !== 'admin');
     const stats = box('home-grid',
-      stat('Total laporan', now.length, prev ? `${diff >= 0 ? '+' : ''}${diff} dari periode sebelumnya` : 'Sejak laporan pertama'),
-      stat('Rincian kategori', now.length, KINDS.map(([k, t]) => `${t} ${now.filter((r) => r.category === k).length}`).join(' · ')),
-      stat('Total ODP', list.length, `Port terpakai ${rate(sum(list))}% (${sum(list).join('/')})`),
-      stat('ODP penuh', groups.full.length, `${groups.near.length} hampir penuh, ${groups.none.length} belum diisi`),
-      stat('Teknisi online', active.filter((u) => u.role !== 'admin').length, active.filter((u) => u.role !== 'admin').map((u) => u.name).join(', ') || 'Tidak ada'));
+      stat('Total laporan', now.length, prev ? `${diff >= 0 ? '↗ +' : '↘ '}${diff} dari periode sebelumnya` : 'Sejak laporan pertama', 'bars', '#2563eb', last14),
+      stat('Rincian kategori', now.length, KINDS.map(([k, t]) => `${t} ${now.filter((r) => r.category === k).length}`).join(' · '), 'list', '#7c3aed', last14),
+      stat('Total ODP', list.length, `Port terpakai ${rate(sum(list))}% (${sum(list).join('/')})`, 'db', '#10b981'),
+      stat('ODP penuh', groups.full.length, `${groups.near.length} hampir penuh, ${groups.none.length} belum diisi`, 'plug', '#f59e0b'),
+      stat('Teknisi online', online_.length, online_.map((u) => u.name).join(', ') || 'Tidak ada', 'wifi', '#06b6d4'));
 
     const pick = groups[tab];
     const priority = panel('Daftar prioritas ODP',
       box('view-toggle', ...[['full', 'Penuh'], ['near', 'Hampir penuh'], ['none', 'Belum diisi']].map(([k, t]) => btn(t, () => { tab = k; drawHome(); }, k === tab ? 'active' : ''))),
       box('dash-scroll', ...(pick.length ? pick.map(({ o, pop: p, pct }) => line(o.name, `${popName(p)} · ${o.lokasi || '-'} · ${o.clients.length}/${o.kapasitas || '?'} port`,
         btn('Lihat', () => { pop = p; show('odp'); $('odpSearch').value = o.name; }))) : [el('p', 'Tidak ada.')])));
+    const more = (card, action) => { card.append(btn('Lihat Semua →', action, 'panel-link')); return card; };
+    more(priority, () => { priority.classList.toggle('open'); });
     const latest = panel('Laporan masuk terbaru', box('dash-scroll', ...all.slice(0, 8).map((r) => line(titleOf(r), `${KINDS.find((k) => k[0] === r.category)?.[1] || ''} · ${dateOf(r)} · ${who(r)}`,
       btn('Detail', () => { show('arsip'); $('devSearch').value = r.id; $('devSearch').dispatchEvent(new Event('input', { bubbles: true })); })))));
 
+    more(latest, () => show('arsip'));
+
+    // Pelanggan sering gangguan: minimal 2 laporan Maintenance per ID Pelanggan pada periode terpilih
+    const idOf = (r) => String(r.data?.idPelanggan || '').trim().toUpperCase();
+    const faults = new Map();
+    now.filter((r) => r.category === 'mnt' && idOf(r)).forEach((r) => faults.set(idOf(r), (faults.get(idOf(r)) || 0) + 1));
+    const statusOf = (id) => {
+      const last = all.filter((r) => r.category === 'mnt' && idOf(r) === id).sort((a, b) => dateOf(b).localeCompare(dateOf(a)))[0];
+      const text = String(last.data.statusGangguan || '').trim().toLowerCase();
+      if (text.includes('aktif')) return ['Gangguan Aktif', 'full'];
+      if (text.includes('proses')) return ['Diproses', 'warn'];
+      return text.includes('selesai') ? ['Selesai', ''] : ['Belum diisi', 'none'];
+    };
+    const table = el('table', null, 'fault-table');
+    const tr = (tag, ...cells) => { const row = el('tr'); cells.forEach((c) => { const cell = el(tag); cell.append(c); row.append(cell); }); return row; };
+    const repeat = [...faults].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
+    table.append(tr('th', 'ID Pelanggan', 'Jumlah Gangguan', 'Status Terakhir'), ...repeat.map(([id, n]) => {
+      const [text, cls] = statusOf(id), code = el('code', id);
+      return tr('td', code, `${n}x gangguan`, el('span', text, `odp-badge ${cls}`));
+    }));
+    const frequent = panel('Pelanggan Sering Gangguan (by ID Pelanggan)', box('dash-scroll', repeat.length ? table : el('p', 'Belum ada ID dengan 2 gangguan atau lebih pada periode ini.')));
+
+    // Tren laporan
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const pad = (v) => String(v).padStart(2, '0');
-    let keys, label, unit = 'hari';
-    if (period === 'year') {
-      unit = `bulan, ${year}`;
-      keys = MONTHS.slice(0, year === thisYear ? Number(today.slice(5, 7)) : 12).map((_, i) => `${year}-${pad(i + 1)}`);
-      label = (k) => MONTHS[Number(k.slice(5)) - 1];
-    } else if (period === 'all') {
-      const found = all.map(dateOf).filter((d) => /^20\d\d-\d\d/.test(d) && d <= today).sort();
-      let y = Number((found[0] || today).slice(0, 4)), m = Number((found[0] || today).slice(5, 7));
-      keys = [];
-      while (`${y}-${pad(m)}` <= today.slice(0, 7)) { keys.push(`${y}-${pad(m)}`); if (++m > 12) { m = 1; y++; } }
-      unit = 'bulan'; label = (k) => `${MONTHS[Number(k.slice(5)) - 1]} ${k.slice(2, 4)}`;
-      if (keys.length > 24) { unit = 'tahun'; keys = [...new Set(keys.map((k) => k.slice(0, 4)))]; label = (k) => k; }
+    const short = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+    const valid = all.filter((r) => /^20\d\d-\d\d-\d\d$/.test(dateOf(r)) && dateOf(r) <= today);
+    let from = today, to = today;
+    if (period === 'week') from = day(6);
+    else if (period === 'month') { from = `${today.slice(0, 8)}01`; }
+    else if (period === 'year') { from = `${year}-01-01`; to = year === thisYear ? today : `${year}-12-31`; }
+    else if (period === 'all') from = valid.map(dateOf).sort()[0] || today;
+    const data = valid.filter((r) => dateOf(r) >= from && dateOf(r) <= to);
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+    let buckets; // [label, awalan atau tanggal awal, tanggal akhir]
+    if (period === 'month') {
+      const last = new Date(thisYear, Number(today.slice(5, 7)), 0).getDate();
+      const size = group === 'day' ? 1 : group === 'week' ? 7 : 5;
+      const count = group === 'five' ? 6 : Math.ceil(last / size);
+      buckets = Array.from({ length: count }, (_, i) => {
+        const a = i * size + 1, b = i === count - 1 ? last : a + size - 1;
+        return [a === b ? String(a) : `${a}-${b}`, today.slice(0, 8) + pad(a), today.slice(0, 8) + pad(b)];
+      });
+    } else if (period === 'today' || period === 'week') {
+      buckets = Array.from({ length: days }, (_, i) => { const d = day(days - 1 - i); return [short(d), d, d]; });
     } else {
-      const n = period === 'month' ? new Date().getDate() : 7;
-      keys = Array.from({ length: n }, (_, i) => day(n - 1 - i));
-      label = (k) => String(Number(k.slice(8)));
+      const keys = [];
+      for (let y = Number(from.slice(0, 4)), mo = Number(from.slice(5, 7)); `${y}-${pad(mo)}` <= to.slice(0, 7); mo === 12 ? (y++, mo = 1) : mo++) keys.push(`${y}-${pad(mo)}`);
+      const byYear = keys.length > 24;
+      buckets = (byYear ? [...new Set(keys.map((k) => k.slice(0, 4)))] : keys).map((k) => [byYear ? k : MONTHS[Number(k.slice(5)) - 1] + (period === 'all' ? ` ${k.slice(2, 4)}` : ''), k, `${k}~`]);
     }
-    const picked = KINDS.find((k) => k[0] === kind);
-    const shownReports = picked ? all.filter((r) => r.category === kind) : all;
-    const totals = keys.map((k) => shownReports.filter((r) => dateOf(r).startsWith(k)).length);
-    const max = Math.max(1, ...totals), color = picked?.[2] || '#2563eb';
-    const chart = box('dash-chart', ...keys.map((k, i) => {
-      const fill = el('i'); fill.style.cssText = `height:${totals[i] / max * 130}px;background:${color}`;
-      const col = box('dash-col', el('b', totals[i] || ''), fill, el('small', label(k)));
-      col.title = `${label(k)}: ${totals[i]} laporan`;
-      if (!picked) col.title += '\n' + KINDS.map(([c, t]) => `${t}: ${all.filter((r) => r.category === c && dateOf(r).startsWith(k)).length}`).join('\n');
+    const picked = KINDS.filter((k) => kind === 'all' || k[0] === kind);
+    const chosen = data.filter((r) => picked.some((k) => k[0] === r.category));
+    const stacks = buckets.map(([label, a, b]) => [label, chosen.filter((r) => dateOf(r) >= a && dateOf(r) <= b)]);
+    const max = Math.max(3, Math.ceil(Math.max(0, ...stacks.map(([, items]) => items.length)) / 3) * 3);
+    const color = kind === 'all' ? '#2563eb' : picked[0][2];
+    const axis = box('tr-axis', ...[3, 2, 1, 0].map((i) => el('span', String(max / 3 * i))));
+    const chart = box('tr-chart', axis, ...stacks.map(([label, items]) => {
+      const part = el('i'); part.style.cssText = `height:${items.length / max * 150}px;background:linear-gradient(${color}cc,${color})`;
+      const col = box('tr-col', el('b', String(items.length)), part, el('small', label));
+      col.title = picked.map(([c, t]) => `${t}: ${items.filter((r) => r.category === c).length}`).join('\n');
       return col;
     }));
-    const chips = box('view-toggle', ...[['all', 'Semua'], ...KINDS].map(([k, t]) => btn(t, () => { kind = k; drawHome(); }, k === kind ? 'active' : '')));
-    const sumTren = totals.reduce((a, b) => a + b, 0);
-    const trend = panel(`Tren laporan per ${unit}`, chips, el('small', `${sumTren} laporan, tertinggi ${Math.max(0, ...totals)}`), box('dash-chart-wrap', chart));
-    trend.classList.add('dash-wide');
-    const load = panel('Beban kapasitas per POP', ...POPS.map(([k, t]) => { const s = sum(list.filter((x) => x.pop === k)); return box('dash-item', el('b', t), el('small', s[1] ? `${s[0]}/${s[1]} port (${rate(s)}%)` : 'Belum ada data'), bar(rate(s), level(rate(s)))); }));
+    const perDay = new Map();
+    chosen.forEach((r) => perDay.set(dateOf(r), (perDay.get(dateOf(r)) || 0) + 1));
+    const peak = [...perDay].sort((a, b) => b[1] - a[1])[0];
+    const summary = box('tr-summary',
+      el('span', `Total: ${chosen.length}`),
+      el('span', `Rata-rata/hari: ${(chosen.length / days).toLocaleString('id-ID', { maximumFractionDigits: 1 })}`),
+      el('span', peak ? `Puncak harian: ${peak[1]} (${short(peak[0])})` : 'Puncak harian: 0'));
+    const toggle = (items, current, pick) => box('view-toggle', ...items.map(([k, t]) => btn(t, () => { pick(k); drawHome(); }, k === current ? 'active' : '')));
+    const trend = panel(`Tren laporan ${period === 'year' || period === 'all' ? 'per bulan' : 'per hari'}`,
+      ...(period === 'month' ? [toggle([['five', 'Per 5 Hari'], ['day', 'Harian'], ['week', 'Mingguan']], group, (k) => { group = k; })] : []),
+      toggle([['all', 'Semua'], ...KINDS], kind, (k) => { kind = k; }), summary, box('tr-wrap', chart));
+    const load = panel('Beban kapasitas per POP', ...POPS.map(([k, t]) => [t, sum(list.filter((x) => x.pop === k))]).sort((a, b) => (b[1][1] ? b[1][0] / b[1][1] : -1) - (a[1][1] ? a[1][0] / a[1][1] : -1)).map(([t, s]) => { return box('dash-item', el('b', t), el('small', s[1] ? `${s[0]}/${s[1]} port (${rate(s)}%)` : 'Belum ada data'), bar(rate(s), level(rate(s)))); }));
 
     const count = new Map();
     now.forEach((r) => { const key = who(r).toLowerCase(), v = count.get(key) || [who(r), 0]; v[1]++; count.set(key, v); });
@@ -456,7 +518,7 @@
       const last = all.find((r) => who(r).toLowerCase() === u.name.trim().toLowerCase()), min = Math.round((Date.now() - Date.parse(u.last_seen)) / 60000);
       return line(u.name, last ? `Laporan terakhir: ${titleOf(last)} (${dateOf(last)})` : 'Belum ada laporan', el('small', min < 3 ? 'Aktif' : min < 60 ? `${min} mnt lalu` : min < 1440 ? `${Math.round(min / 60)} jam lalu` : `${Math.round(min / 1440)} hari lalu`));
     })));
-    $('adminHome').replaceChildren(periodBar, stats, box('home-cols', priority, latest, trend, load, ranking, activity));
+    $('adminHome').replaceChildren(periodBar, stats, box('home-top', priority, latest, trend), box('home-bottom', load, ranking, activity), frequent);
   }
 
   const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
