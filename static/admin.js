@@ -720,3 +720,5 @@
   $('odpImport').addEventListener('click', () => $('odpFile').click());
   $('odpExport').addEventListener('click', () => exportOdp());
   $('odpTemplate').addEventListener('change', (e) => { if (e.target.files[0]) exportOdp(e.target.files[0]); e.target.value = ''; });
+  $('odpFile').addEventListener('change', (e) => { if (e.target.files[0]) importOdp(e.target.files[0]); e.target.value = ''; });
+})();
