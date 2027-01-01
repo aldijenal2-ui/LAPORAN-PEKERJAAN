@@ -518,7 +518,17 @@
       const last = all.find((r) => who(r).toLowerCase() === u.name.trim().toLowerCase()), min = Math.round((Date.now() - Date.parse(u.last_seen)) / 60000);
       return line(u.name, last ? `Laporan terakhir: ${titleOf(last)} (${dateOf(last)})` : 'Belum ada laporan', el('small', min < 3 ? 'Aktif' : min < 60 ? `${min} mnt lalu` : min < 1440 ? `${Math.round(min / 60)} jam lalu` : `${Math.round(min / 1440)} hari lalu`));
     })));
-    $('adminHome').replaceChildren(periodBar, stats, box('home-top', priority, latest, trend), box('home-bottom', load, ranking, activity), frequent);
+    // Kendala pelanggan terbanyak (laporan maintenance pada periode terpilih)
+    const faultData = data.filter((r) => r.category === 'mnt');
+    const tally = new Map();
+    faultData.forEach((r) => {
+      const items = String(r.data?.penyebabKerusakan || r.data?.jenisKerusakan || '').split('\n').map((x) => x.replace(/^Lainnya:\s*/i, '').trim()).filter(Boolean);
+      new Set(items).forEach((x) => tally.set(x, (tally.get(x) || 0) + 1));
+    });
+    const worst = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 7);
+    const causes = panel('Kendala pelanggan paling sering', el('small', `Dari ${faultData.length} laporan maintenance pada periode ini`),
+      ...(worst.length ? worst.map(([name, n]) => box('dash-item', el('b', name), el('b', `${n}x`), bar(n / worst[0][1] * 100, '#d97706'))) : [el('p', 'Belum ada data kendala pada periode ini.', 'empty-state')]));
+    $('adminHome').replaceChildren(periodBar, stats, box('home-top', priority, latest, trend), box('home-bottom', load, ranking, activity), causes, frequent);
   }
 
   // ---------- Dashboard teknisi & KPI admin ----------
