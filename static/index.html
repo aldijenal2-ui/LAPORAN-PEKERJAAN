@@ -1686,6 +1686,13 @@
     .tech-bottom { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) !important; }
     .donut { width: 130px; height: 130px; margin: auto; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(var(--surface, #fff) 55%, transparent 56%), conic-gradient(#2563eb var(--p), #cbd5e1 0); }
     .kpi-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr) !important; }
+    .kpi-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .kpi-rank { max-height: 480px; }
+    .kpi-rank th { position: sticky; top: 0; background: var(--surface-soft); z-index: 1; }
+    .kpi-rank td, .kpi-rank th { text-align: center; padding: 8px 10px; }
+    .kpi-rank :is(td, th):nth-child(2) { text-align: left; font-weight: 700; }
+    .rank-total { display: grid; grid-template-columns: 44px minmax(90px, 1fr); align-items: center; gap: 8px; text-align: right; }
+    .rank-total .dash-bar { grid-column: auto; }
     .kpi-trend .tr-col, .tech-col { min-width: 44px; }
     #kpiHome table.fault-table { table-layout: auto; }
     #kpiHome .fault-table th, #kpiHome .fault-table td { white-space: nowrap; overflow-wrap: normal; }
@@ -2267,7 +2274,7 @@
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
   <script src="app.js?v=14"></script>
-  <script src="admin.js?v=16"></script>
+  <script src="admin.js?v=18"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
