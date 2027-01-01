@@ -522,7 +522,22 @@
   }
 
   // ---------- Dashboard teknisi & KPI admin ----------
-  const namesOf = (r) => [...new Set(String(r.data?.teknisi || r.owner || '').split(/[,&\/+]|\bdan\b/i).map((n) => n.trim().toUpperCase()).filter(Boolean))];
+  // Nama teknisi dipisah per orang, termasuk yang hanya dipisah spasi. Sapaan tetap menempel ("MAS RANGGA").
+  const SAPAAN = ['MAS', 'PAK', 'BANG', 'KANG', 'MANG'];
+  // Variasi penulisan nama -> nama resmi. Tambahkan di sini kalau ada ejaan baru.
+  const ALIAS = { MGHERMANSYAH: 'HERMANSYAH', APET: 'HERMANSYAH', HERMAN: 'HERMANSYAH', IYAN: 'RIAN', KOLAYD: 'HASAN', CAHYO: 'CAHYADI', APRIJAL: 'APRIZAL' };
+  const splitNames = (v) => String(v || '').toUpperCase().split(/[,&\/+;.\-\n]|\bDAN\b/).flatMap((part) => {
+    const out = []; let sapaan = '';
+    part.split(/\s+/).filter(Boolean).forEach((w) => {
+      if (SAPAAN.includes(w)) sapaan = `${w} `;
+      else if (w !== 'MG') { out.push(sapaan + (ALIAS[w] || w)); sapaan = ''; }
+    });
+    return out;
+  });
+  const namesOf = (r) => {
+    const typed = [...splitNames(r.data?.teknisi), ...splitNames(r.data?.teknisi2)];
+    return [...new Set(typed.length ? typed : [String(r.owner || '').trim().toUpperCase()].filter(Boolean).map((n) => ALIAS[n] || n))];
+  };
   const kind_ = (c) => KINDS.find((k) => k[0] === c) || ['', c, '#64748b'];
   const card = (label, value, note, color, mark) => { const c = box('stat-card kpi', el('span', mark, 'kpi-icon'), box('kpi-text', el('span', label), el('strong', String(value))), el('small', note)); c.style.setProperty('--c', color); return c; };
   const grid = (head, rows) => { const t = el('table', null, 'fault-table'); const tr = (tag, cells) => { const row = el('tr'); cells.forEach((v) => { const c = el(tag); c.append(v ?? '-'); row.append(c); }); return row; }; t.append(tr('th', head), ...rows.map((r) => tr('td', r))); return box('tr-wrap', t); };
@@ -534,7 +549,7 @@
   function drawTech() {
     if (!user || user.role === 'admin') return;
     const me = user.name.trim().toUpperCase();
-    const mine = (window.bnReports || []).filter((r) => namesOf(r).includes(me) || String(r.owner || '').toUpperCase() === me).sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+    const mine = (window.bnReports || []).filter((r) => splitNames(me).every((n) => namesOf(r).includes(n)) || String(r.owner || '').toUpperCase() === me).sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
     const count = (s) => mine.filter((r) => stateOf(r)[0] === s).length;
     const now = new Date(), month = day().slice(0, 7), thisMonth = mine.filter((r) => dateOf(r).startsWith(month));
     const points = Array.from({ length: span_ === 'month' ? 6 : 7 }, (_, i, z) => i).map((i) => {
@@ -590,24 +605,25 @@
     const of = (list, c) => list.filter((r) => r.category === c).length;
     const cur = day().slice(0, 7), prev = new Date(Number(cur.slice(0, 4)), Number(cur.slice(5)) - 2, 1).toLocaleDateString('en-CA').slice(0, 7);
     const mineAll = kpiAll.filter((r) => !kpiTech || namesOf(r).includes(kpiTech));
-    const change = (c) => { const pick = (m) => mineAll.filter((r) => dateOf(r).startsWith(m) && (!c || r.category === c)).length, before = pick(prev); return before ? `${Math.round((pick(cur) - before) / before * 100)}% dari bulan lalu` : `${pick(cur)} bulan ini`; };
+    const change = (c) => { const pick = (m) => mineAll.filter((r) => dateOf(r).startsWith(m) && (!c || r.category === c)).length; return `Bulan ini ${pick(cur)}, bulan lalu ${pick(prev)}`; };
     const cards = box('home-grid', card('Total Laporan', data.length, change(), '#3b82f6', '▤'), ...KINDS.map(([c, t, color]) => card(t, of(data, c), change(c), color, t[0])));
-    const top = Math.max(1, ...KINDS.map(([c]) => of(data, c)));
-    const category = panel('Laporan per Kategori', ...KINDS.map(([c, t, color]) => box('dash-item', el('b', t), el('b', of(data, c)), bar(of(data, c) / top * 100, color))));
     const cut_ = kpiPeriod.length === 7 ? 10 : 7;
-    const keys = [...new Set(data.map((r) => dateOf(r).slice(0, cut_)).filter(Boolean))].sort();
+    const keys = [...new Set(data.map((r) => dateOf(r).slice(0, cut_)).filter((k) => /^20\d\d-\d\d/.test(k) && k <= day().slice(0, cut_)))].sort().slice(cut_ === 7 && !kpiPeriod ? -12 : 0);
     const max = Math.max(1, ...keys.map((k) => data.filter((r) => dateOf(r).startsWith(k)).length));
-    const trend = panel(cut_ === 10 ? 'Tren Harian' : 'Tren Bulanan', box('dash-legend', ...KINDS.map(([, t, color]) => { const s = el('span', `● ${t}`); s.style.color = color; return s; })), box('tr-wrap', box('tr-chart kpi-trend', ...keys.map((k) => {
+    const trend = panel(cut_ === 10 ? 'Tren Harian' : kpiPeriod ? 'Tren Bulanan' : 'Tren 12 Bulan Terakhir', box('dash-legend', ...KINDS.map(([, t, color]) => { const s = el('span', `● ${t}`); s.style.color = color; return s; })), box('tr-wrap', box('tr-chart kpi-trend', ...keys.map((k) => {
       const items = data.filter((r) => dateOf(r).startsWith(k));
-      return box('tr-col', el('b', items.length), ...KINDS.map(([c, t, color]) => { const p = el('i'); p.style.cssText = `height:${of(items, c) / max * 150}px;background:${color}`; p.title = `${t}: ${of(items, c)}`; return p; }).reverse(), el('small', cut_ === 10 ? k.slice(8) : `${k.slice(5)}/${k.slice(2, 4)}`));
+      return box('tr-col', el('b', items.length), ...KINDS.map(([c, t, color]) => { const p = el('i'); p.style.cssText = `height:${of(items, c) / max * 150}px;background:${color}`; p.title = `${t}: ${of(items, c)}`; return p; }).reverse(), el('small', cut_ === 10 ? k.slice(8) : `${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][k.slice(5) - 1]} ${k.slice(2, 4)}`));
     }))));
     const rank = people.map((name) => { const items = inPeriod.filter((r) => namesOf(r).includes(name)); const parts = KINDS.map(([c]) => of(items, c)); return { name, total: items.length, parts, main: KINDS[parts.indexOf(Math.max(...parts))][1] }; }).filter((x) => x.total).sort((a, b) => b.total - a.total);
     const peak = rank[0]?.total || 1;
-    const bars = panel('Grafik Teknisi - Semua Pekerjaan', box('tr-wrap', box('tr-chart', ...rank.map((x) => { const p = el('i'); p.style.cssText = `height:${x.total / peak * 150}px;background:${x.name === kpiTech ? '#f59e0b' : '#27407a'}`; return box('tr-col tech-col', el('b', x.total), p, el('small', x.name)); }))));
-    const table = panel('Performa Teknisi', box('dash-scroll', grid(['Teknisi', ...KINDS.map((k) => k[1]), 'Total', 'Dominan'], rank.map((x) => [x.name, ...x.parts.map(String), String(x.total), x.main]))));
+    const num = (n) => n ? String(n) : '–';
+    const table = panel('Peringkat Teknisi', box('dash-scroll kpi-rank', grid(['No', 'Teknisi', ...KINDS.map((k) => k[1]), 'Total'], rank.map((x, i) => {
+      const total = box('rank-total', el('b', x.total), bar(x.total / peak * 100, x.name === kpiTech ? '#f59e0b' : '#27407a'));
+      return [String(i + 1), x.name, ...x.parts.map(num), total];
+    }))));
     $('kpiHome').replaceChildren(box('kpi-filters',
       select([['', 'Semua Periode'], ...years.map((y) => [y, `Tahun ${y}`]), ...months.map((m) => [m, `${m.slice(5)}/${m.slice(0, 4)}`])], kpiPeriod, (v) => { kpiPeriod = v; }),
-      select([['', 'Semua Teknisi'], ...people.map((n) => [n, `Teknisi: ${n}`])], kpiTech, (v) => { kpiTech = v; })), cards, box('home-trend kpi-row', category, trend), box('home-trend', bars, table));
+      select([['', 'Semua Teknisi'], ...people.map((n) => [n, `Teknisi: ${n}`])], kpiTech, (v) => { kpiTech = v; })), cards, box('kpi-stack', trend, table));
   }
 
   const mark = (nav) => document.querySelectorAll('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === nav));
@@ -704,5 +720,3 @@
   $('odpImport').addEventListener('click', () => $('odpFile').click());
   $('odpExport').addEventListener('click', () => exportOdp());
   $('odpTemplate').addEventListener('change', (e) => { if (e.target.files[0]) exportOdp(e.target.files[0]); e.target.value = ''; });
-  $('odpFile').addEventListener('change', (e) => { if (e.target.files[0]) importOdp(e.target.files[0]); e.target.value = ''; });
-})();
