@@ -1671,6 +1671,28 @@
     .dash-panel .view-toggle { max-width: 100%; flex-wrap: wrap; }
     @media (max-width: 1200px) { .home-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .home-top, .home-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .home-top > :last-child, .home-bottom > :last-child { grid-column: 1 / -1; } }
     @media (max-width: 720px) { .home-top, .home-bottom { grid-template-columns: minmax(0, 1fr); } }
+      /* Header mengikuti warna menu kiri */
+    body.side .dev-topbar { background: linear-gradient(155deg, #5ce1e6 0%, #38a8d0 30%, #1670bc 72%, #004aad 100%); }
+    body.side.dark .dev-topbar { background: linear-gradient(170deg, #14405c, #0f2a55 55%, #0c1a38); }
+    body.side:not(.is-admin) #viewHome { display: none; }
+    #techHome, #kpiHome { padding: 24px; }
+    #techHome > *, #kpiHome > * { margin-bottom: 14px; }
+    .tech-hello, .kpi-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .kpi-filters { justify-content: flex-start; }
+    .kpi-filters .input { width: auto; }
+    .tech-hello small { display: block; color: var(--text-muted); }
+    .tech-cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .kpi span.kpi-icon { color: #fff; font-size: 1.2rem; font-weight: 800; place-items: center; width: 44px; height: 44px; }
+    .tech-bottom { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) !important; }
+    .donut { width: 130px; height: 130px; margin: auto; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(var(--surface, #fff) 55%, transparent 56%), conic-gradient(#2563eb var(--p), #cbd5e1 0); }
+    .kpi-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr) !important; }
+    .kpi-trend .tr-col, .tech-col { min-width: 44px; }
+    #kpiHome table.fault-table { table-layout: auto; }
+    #kpiHome .fault-table th, #kpiHome .fault-table td { white-space: nowrap; overflow-wrap: normal; }
+    #sidebar details.tech-only button { padding-left: 44px; }
+    #sidebar details.tech-only summary { white-space: nowrap; gap: 10px; font-size: 0.95rem; }
+    #sidebar details.tech-only button.hidden { display: none; }
+    @media (max-width: 1100px) { .tech-bottom, .kpi-row { grid-template-columns: minmax(0, 1fr) !important; } #techHome, #kpiHome { padding: 12px 8px; } }
   </style>
 </head>
 <body>
@@ -1682,10 +1704,12 @@
     <details class="admin-only"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 17v-4M11 17V9M16 17V5"/></svg>Data ODP</summary><div id="popMenu"></div></details>
     <button type="button" class="admin-only" data-page="kpi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 3 8-9M15 5h6v6M4 21h16"/></svg>Dashboard KPI</button>
     <button type="button" class="tech-only" data-nav="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-4M12 16V8M17 16v-6"/></svg>Dashboard</button>
-    <button type="button" class="tech-only" data-nav="navPsb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>PSB / MIG / DISM</button>
+    <details class="tech-only" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Input Pekerjaan</summary>
+<button type="button" class="tech-only" data-nav="navPsb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>PSB / MIG / DISM</button>
     <button type="button" class="tech-only" data-nav="navMnt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 005 5l-9 9-4-4 9-9z"/></svg>Maintenance</button>
     <button type="button" class="tech-only" data-nav="navDist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v6M6 20v-6h12v6M12 10v4"/></svg>Distribusi</button>
     <button type="button" class="tech-only" data-nav="navCctv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v8H3zM15 10l6-3v8l-6-3"/></svg>CCTV / BAST</button>
+    </details>
     <button type="button" class="tech-only" data-nav="navDev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Arsip Laporan</button>
     
     <div class="side-setting admin-only">Setting</div>
@@ -1697,6 +1721,8 @@
   <div id="pageHead" class="dev-topbar no-print"><div class="dev-title-wrap"><h2 id="pageTitle">Dashboard</h2><div class="storage-wrap"><span id="pageUser"></span></div></div></div>
   <section id="adminHome" class="hidden no-print">
   </section>
+  <section id="techHome" class="hidden no-print"></section>
+  <section id="kpiHome" class="hidden no-print"></section>
   <section id="viewOdp" class="hidden no-print">
     <h2 id="odpTitle">Data ODP</h2>
     <div class="input-with-btn" style="margin:12px 0;">
@@ -2241,7 +2267,7 @@
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
   <script src="app.js?v=14"></script>
-  <script src="admin.js?v=15"></script>
+  <script src="admin.js?v=16"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
