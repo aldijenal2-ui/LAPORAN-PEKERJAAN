@@ -1626,6 +1626,51 @@
     @media (max-width: 420px) { .home-cols { grid-template-columns: 1fr; } }
     .dash-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; }
     @media (max-width: 720px) { #adminHome { padding: 12px 8px; } .home-cols { grid-template-columns: 1fr !important; } }
+    .home-row3, .home-trend { display: grid; gap: 16px; align-items: stretch; margin-bottom: 16px; }
+    .home-row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .home-trend { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+    @media (max-width: 1100px) { .home-row3, .home-trend { grid-template-columns: minmax(0, 1fr); } }
+    .fault-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .fault-table th, .fault-table td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); }
+    table.fault-table { min-width: 0; table-layout: fixed; }
+    table.fault-table th, table.fault-table td { border-width: 0 0 1px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+    table.fault-table .odp-badge { margin: 0; }
+    .fault-table code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important; }
+    .odp-badge.none { background: var(--surface-soft); color: var(--text-muted); }
+    body.dark .odp-badge.none { background: #24324f; color: #b6c3de; }
+    .tr-summary { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 6px 10px; margin: 8px 0; border-radius: 8px; background: var(--surface-soft); font-size: 0.75rem; font-weight: 700; }
+    .tr-wrap { overflow-x: auto; }
+    .tr-chart { display: flex; gap: 6px; align-items: flex-end; min-height: 190px; }
+    .tr-col { flex: 1; min-width: 16px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 0.7rem; }
+    .tr-col i { display: block; width: 100%; max-width: 56px; }
+    .tr-col small { white-space: nowrap; margin-top: 4px; }
+      /* Dashboard gaya kartu */
+    body.side.is-admin:not(.dark) { background: radial-gradient(ellipse at 110% 110%, #cfe3fb 0 22%, transparent 45%), #f1f6fd; background-attachment: fixed; }
+    .home-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .kpi { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-content: start; }
+    .kpi-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--c); display: grid; place-items: center; }
+    .kpi-icon svg { width: 22px; height: 22px; }
+    .kpi-text, .kpi small { position: relative; }
+    .kpi small { grid-column: 1 / -1; text-align: center; }
+    .kpi-wave { position: absolute; right: 0; top: 10px; width: 45%; height: 54px; color: var(--c); }
+    .kpi-wave svg { width: 100%; height: 100%; }
+    .home-top, .home-bottom { display: grid; gap: 14px; margin-bottom: 14px; align-items: stretch; }
+    .home-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 2.1fr); }
+    .home-bottom { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.7fr); }
+    .dash-panel { position: relative; min-width: 0; }
+    .dash-panel > h3 { padding-right: 96px; }
+    .panel-link { position: absolute; top: 14px; right: 14px; border: 0; background: none; color: #2563eb; font-weight: 700; font-size: 0.75rem; cursor: pointer; }
+    .dash-panel.open .dash-scroll { max-height: none; }
+    .tr-chart { position: relative; padding-left: 30px; }
+    .tr-axis { position: absolute; left: 0; bottom: 14px; height: 162px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.65rem; color: var(--text-muted); }
+    .tr-col i { max-width: 38px; border-radius: 5px 5px 0 0; }
+    .tr-col { border-bottom: 0; }
+    .kpi span.kpi-icon { display: grid; margin: 0; padding: 0; line-height: 0; }
+    .kpi span.kpi-wave { color: var(--c); margin: 0; }
+    .dash-panel .view-toggle button { padding-left: 9px; padding-right: 9px; }
+    .dash-panel .view-toggle { max-width: 100%; flex-wrap: wrap; }
+    @media (max-width: 1200px) { .home-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .home-top, .home-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .home-top > :last-child, .home-bottom > :last-child { grid-column: 1 / -1; } }
+    @media (max-width: 720px) { .home-top, .home-bottom { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
 <body>
@@ -2195,8 +2240,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=13"></script>
-  <script src="admin.js?v=13"></script>
+  <script src="app.js?v=14"></script>
+  <script src="admin.js?v=15"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
