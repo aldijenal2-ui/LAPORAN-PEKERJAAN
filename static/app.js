@@ -147,7 +147,8 @@
             { name: 'rx', label: 'RX', type: 'text' },
             { name: 'masalah', section: 'Hasil', label: 'Masalah yang Ditemukan', type: 'textarea', placeholder: 'Masalah di lapangan' },
             { name: 'tindakan', label: 'Tindakan yang Dilakukan', type: 'textarea', placeholder: 'Tindakan perbaikan' },
-            { name: 'material', label: 'Material', type: 'textarea', placeholder: 'Material yang dipakai' }
+            { name: 'material', label: 'Material', type: 'textarea', placeholder: 'Material yang dipakai' },
+            { name: 'statusGangguan', label: 'Status Gangguan', type: 'text', chips: ['Selesai', 'Diproses', 'Gangguan Aktif'], placeholder: 'Selesai / Diproses / Gangguan Aktif' }
           ]
         },
         dist: {
