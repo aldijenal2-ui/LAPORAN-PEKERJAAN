@@ -2033,12 +2033,21 @@
       /* =========================================================
          PANEL DEVELOPER
          ========================================================= */
+      // Samakan format tanggal ke YYYY-MM-DD (menerima juga DD/MM/YYYY dan DD-MM-YYYY)
+      function isoDate(value) {
+        const v = String(value || '').trim();
+        const m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        const y = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        return y ? `${y[1]}-${y[2].padStart(2, '0')}-${y[3].padStart(2, '0')}` : '';
+      }
+
       function getFilteredReports() {
         const q = state.devSearch.trim().toLowerCase();
         return state.reports.filter((r) => {
           if (state.allowedCategory && !state.allowedCategory.includes(r.category)) return false;
           if (state.devFilter !== 'all' && r.category !== state.devFilter) return false;
-          const tgl = String(r.data?.tanggal || r.createdAt || '').slice(0, 10);
+          const tgl = isoDate(r.data?.tanggal) || isoDate(r.createdAt);
           const [dari, sampai] = ['fDari', 'fSampai'].map((id) => $(id).value);
           if ((dari && tgl < dari) || (sampai && tgl > sampai)) return false;
           if (!q) return true;
@@ -2055,7 +2064,7 @@
         });
       }
 
-      ['fDari', 'fSampai'].forEach((id) => $(id).addEventListener('change', () => { state.devPage = 1; renderDevPanel(); }));
+      ['fDari', 'fSampai'].forEach((id) => $(id).addEventListener('input', () => { state.devPage = 1; renderDevPanel(); }));
       $('fReset').addEventListener('click', () => { ['fDari', 'fSampai'].forEach((id) => { $(id).value = ''; }); state.devPage = 1; renderDevPanel(); });
 
       function renderDevPanel() {
