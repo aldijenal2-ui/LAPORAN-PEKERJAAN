@@ -304,10 +304,10 @@
       const { row, o } = found[0], slots = toSlots(o);
       let port = slots.findIndex((c) => !c);
       if (port < 0) return say(`${client} belum masuk: ODP ${o.name} penuh.`, 'error');
-      slots[port] = client; o.clients = toClients(slots);
-      const saved = await window.bnRest(`odp_data?pop=eq.${row.pop}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { sheets: row.sheets } });
-      if (!saved.length) throw new Error('akun ini belum diizinkan mengubah data ODP');
-      say(`${client} masuk ke ${o.name}, port ${port + 1}.`, 'success');
+      const si = row.sheets.findIndex((x) => x.odps.includes(o));
+      // Lewat fungsi database, karena teknisi tidak boleh mengubah data ODP secara langsung
+      port = await window.bnRest('rpc/bn_odp_tambah_client', { method: 'POST', body: { p_pop: row.pop, p_sheet: si, p_odp: row.sheets[si].odps.indexOf(o), p_client: client } });
+      say(`${client} masuk ke ${o.name}, port ${port}.`, 'success');
     } catch (err) { say(`${client} belum masuk ODP: ${err.message}`, 'error'); }
   }
   window.bnOnSaved = addClient;
