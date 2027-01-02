@@ -2447,7 +2447,87 @@
         return { sheet, count: reports.length };
       }
 
+      // Export Distribusi mengikuti format "Form Rekap Laporan Perbaikan Distribusi"
+      const DIST_KOLOM = [['No', 5], ['Tanggal', 15], ['Lokasi / Area', 36], ['Nama Link / Jalur Distribusi', 40], ['Nama Teknisi', 30], ['Kendala', 42], ['Detail Penyebab Kerusakan', 45], ['Tindakan Perbaikan', 55], ['Material Digunakan', 26], ['Jumlah Pelanggan Terdampak', 30], ['Downtime (Mulai)', 20], ['Uptime (Normal Kembali)', 24], ['Durasi Downtime', 18], ['Redaman Sebelum (dBm)', 22], ['Redaman Sesudah (dBm)', 22], ['Status Pekerjaan', 20], ['Catatan Tambahan', 37], ['Dokumentasi (Link / Nama File)', 30]];
+      const DIST_PETUNJUK = [['Tanggal', 'Tanggal pekerjaan maintenance dilakukan.'], ['Lokasi / Area', 'Nama wilayah/POP/area yang mengalami gangguan.'], ['Nama Link / Jalur Distribusi', 'Identitas link atau jalur distribusi yang diperbaiki.'], ['Kendala', 'Jenis kendala utama.'], ['Detail Penyebab Kerusakan', 'Uraikan penyebab dengan detail, bukan hanya nama kerusakan.'], ['Tindakan Perbaikan', 'Tuliskan langkah perbaikan yang dilakukan teknisi.'], ['Downtime (Mulai)', 'Jam saat layanan/link mulai down.']];
+
+      function durasi(mulai, selesai) {
+        const menit = (t) => { const m = String(t || '').match(/^(\d{1,2})[:.,](\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+        const a = menit(mulai), b = menit(selesai);
+        if (a === null || b === null) return '';
+        const d = (b - a + 1440) % 1440;
+        return [Math.floor(d / 60) ? `${Math.floor(d / 60)} JAM` : '', d % 60 ? `${d % 60} MENIT` : ''].filter(Boolean).join(' ');
+      }
+
+      function distRow(r, no) {
+        const d = r.data || {};
+        const extra = (label) => (r.customFields || []).filter((c) => c.label === label).map((c) => c.value).join(', ');
+        const join = (...v) => [...new Set(v.flatMap((x) => String(x || '').split('\n')).map((x) => x.replace(/^Lainnya(:\s*|$)/, '').trim()).filter(Boolean))].join(', ');
+        const tgl = isoDate(d.tanggal);
+        return [no, tgl ? new Date(`${tgl}T00:00:00Z`) : '', d.alamat || '', extra('Nama Link / Jalur'), join(d.teknisi, d.teknisi2),
+          extra('Kendala') || d.masalah || '', extra('Detail Penyebab'), d.deskripsi || join(d.tindakanList), extra('Material'),
+          extra('Jumlah Pelanggan Terdampak'), d.jamMulai || '', d.jamSelesai || '', extra('Durasi Downtime') || durasi(d.jamMulai, d.jamSelesai),
+          extra('Redaman Sebelum'), extra('Redaman Sesudah'), extra('Status Pekerjaan') || join(d.statusAkhir), join(d.catatan, d.alasan),
+          (r.photos || []).map((p) => p.caption || p.name).join(', ')];
+      }
+
+      async function exportDistribusi() {
+        const reports = state.reports.filter((r) => r.category === 'dist')
+          .sort((a, b) => isoDate(a.data?.tanggal).localeCompare(isoDate(b.data?.tanggal)));
+        if (!reports.length) return showToast('Belum ada laporan untuk divisi ini.', 'error');
+        try {
+          if (!window.ExcelJS) {
+            await new Promise((ok, no) => {
+              const s = document.createElement('script');
+              s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+              s.onload = ok;
+              s.onerror = () => no(new Error('Library Excel gagal dimuat, cek internet.'));
+              document.head.append(s);
+            });
+          }
+          const book = new ExcelJS.Workbook();
+          const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+          const line = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+          const border = { top: line, left: line, bottom: line, right: line };
+          const bulan = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+          const groups = new Map();
+          reports.forEach((r) => {
+            const t = isoDate(r.data?.tanggal);
+            const key = t ? `${bulan[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}` : 'TANPA TANGGAL';
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(r);
+          });
+          groups.forEach((items, name) => {
+            const ws = book.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 2 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToHeight: 0 } });
+            ws.columns = DIST_KOLOM.map(([, width]) => ({ width }));
+            ws.mergeCells('A1:R1');
+            Object.assign(ws.getCell('A1'), { value: 'FORM REKAP LAPORAN PERBAIKAN DISTRIBUSI BESTARI NETWORK', font: { name: 'Calibri', size: 16, bold: true, color: { argb: 'FF1F4E78' } }, alignment: { horizontal: 'center', vertical: 'middle' } });
+            ws.getRow(1).height = 30;
+            const head = ws.addRow(DIST_KOLOM.map(([title]) => title));
+            head.height = 32;
+            head.eachCell((c) => Object.assign(c, { font: { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }, fill: fill('FF1F4E78'), border, alignment: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
+            items.forEach((r, i) => {
+              ws.addRow(distRow(r, i + 1)).eachCell({ includeEmpty: true }, (c) => {
+                c.border = border;
+                c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                if (i % 2) c.fill = fill('FFF3F6FA');
+              });
+              ws.getCell(`B${i + 3}`).numFmt = 'dd/mm/yyyy';
+            });
+          });
+          const help = book.addWorksheet('Petunjuk');
+          help.columns = [{ width: 34 }, { width: 88 }];
+          help.mergeCells('A1:B1');
+          Object.assign(help.getCell('A1'), { value: 'PETUNJUK PENGISIAN', font: { bold: true, size: 14 } });
+          help.addRow([]);
+          DIST_PETUNJUK.forEach((row) => help.addRow(row));
+          downloadBlob(`LAPORAN_PEKERJAAN_DISTRIBUSI-${nowLocalDateTime().slice(0, 10)}.xlsx`, await book.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+          showToast(`${reports.length} laporan diekspor ke Excel.`, 'success');
+        } catch (err) { report_error(err); }
+      }
+
       function downloadExcel(categories, name) {
+        if (name === 'distribusi') return exportDistribusi();
         if (!window.XLSX) return showToast('Pembuat file Excel belum tersedia.', 'error');
         const book = XLSX.utils.book_new();
         let total = 0;
