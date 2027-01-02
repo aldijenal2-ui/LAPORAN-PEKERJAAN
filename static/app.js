@@ -1036,7 +1036,6 @@
   window.bnOnSaved?.(saved, showToast);
   return saved;
 }
-        }
         if (url === 'reports/batch' && method === 'POST') {
           const reports = Array.isArray(body.reports) ? body.reports : [];
           if (!reports.length) return [];
@@ -1066,7 +1065,6 @@
 
   return {};
 }
-          }
           if (method === 'PUT') {
   const rows = await cloudRequest(
     `reports?select=report,created_by&${filter}&limit=1`
@@ -1110,7 +1108,6 @@
   window.bnOnSaved?.(saved, showToast);
   return saved;
 }
-          }
         }
         throw new Error('Permintaan tidak didukung.');
       }
