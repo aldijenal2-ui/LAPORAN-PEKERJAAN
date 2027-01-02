@@ -141,12 +141,10 @@
             { name: 'layanan', label: 'Maintenance', type: 'text', chips: ['PPPoE'], placeholder: 'Jenis layanan, contoh: PPPoE' },
             { name: 'jenisKerusakan', section: 'Kerusakan', label: 'Jenis Kerusakan', type: 'checks', options: ['Kabel FO', 'Pigtail', 'Adaptor / Power Supply', 'Router / ONT', 'Adapter', 'Konektor / Fast Connector', 'Port ODP', 'Jalur Distribusi'] },
             { name: 'penyebabKerusakan', label: 'Detail Penyebab Kerusakan', type: 'checks', options: ['Kabel FO putus', 'Kabel FO tertekuk (Bending)', 'Kabel FO tertarik / tertimpa', 'Pigtail rusak', 'Konektor kotor / longgar', 'Adaptor mati / tegangan tidak normal', 'Router / ONT mati', 'Router / ONT hang', 'Port perangkat rusak', 'Redaman tinggi', 'Gangguan konfigurasi', 'Gangguan jalur distribusi', 'Faktor alam / cuaca', 'Faktor pelanggan'] },
-            { name: 'detailPenyebab', label: 'Keterangan Penyebab', type: 'textarea', placeholder: 'Jelaskan penyebab kerusakan' },
             { name: 'redaman', section: 'Redaman', label: 'Redaman / Sinyal TX/RX', type: 'text', placeholder: 'Nilai redaman' },
             { name: 'tx', label: 'TX', type: 'text' },
             { name: 'rx', label: 'RX', type: 'text' },
-            { name: 'masalah', section: 'Hasil', label: 'Masalah yang Ditemukan', type: 'textarea', placeholder: 'Masalah di lapangan' },
-            { name: 'tindakan', label: 'Tindakan yang Dilakukan', type: 'textarea', placeholder: 'Tindakan perbaikan' },
+            { name: 'tindakan', section: 'Hasil', label: 'Tindakan yang Dilakukan', type: 'textarea', placeholder: 'Tindakan perbaikan' },
             { name: 'material', label: 'Material', type: 'textarea', placeholder: 'Material yang dipakai' },
             { name: 'statusGangguan', label: 'Status Gangguan', type: 'text', chips: ['Selesai', 'Diproses', 'Gangguan Aktif'], placeholder: 'Selesai / Diproses / Gangguan Aktif' }
           ]
@@ -395,11 +393,9 @@
           `Maintenance: ${v('layanan')}`, '', bar, '',
           'Jenis Kerusakan', '', ...checklist('jenisKerusakan'), '', bar, '',
           'Detail Penyebab Kerusakan', '', ...checklist('penyebabKerusakan'), '',
-          `Detail Penyebab Kerusakan: ${v('detailPenyebab')}`, '',
           `Redaman / Sinyal TX/RX: ${v('redaman')}`,
           `TX: ${v('tx')}`,
           `RX: ${v('rx')}`, '', bar, '',
-          `Masalah yang Ditemukan: ${v('masalah')}`, '',
           `Tindakan yang Dilakukan: ${v('tindakan')}`, '',
           `Material : ${v('material')}`
         );
@@ -1450,10 +1446,9 @@
         textarea.addEventListener('input', () => {
           const found = findSharelok(textarea.value);
           if (found.coords) {
-            $('gpsInput').value = found.coords.formatted;
-            note.textContent = `Sharelok terbaca. Koordinat GPS diisi: ${found.coords.formatted}`;
+            note.textContent = 'Sharelok terbaca.';
           } else if (found.link) {
-            note.textContent = 'Link sharelok disimpan. Link pendek tidak memuat koordinat, jadi Koordinat GPS tidak terisi otomatis.';
+            note.textContent = 'Link sharelok disimpan.';
           }
         });
 
@@ -1471,7 +1466,7 @@
 
         makeBtn('Pakai Lokasi Saya', () => {
           handleCaptureGPS(state.activeForm, (coords) => addLine(`https://www.google.com/maps?q=${coords.replace(' ', '')}`));
-          note.textContent = 'Mengambil lokasi... jika gagal, lihat keterangan di bagian Koordinat GPS.';
+          note.textContent = 'Mengambil lokasi... jika gagal, lihat pastikan izin lokasi aktif.';
         });
 
         makeBtn('Buka Maps', () => {
@@ -2012,13 +2007,6 @@
           if (!raw) return;
           lines.push(`*${f.label}:* ${f.type === 'datetime' ? formatDateTimeDisplay(raw) : raw}`);
         });
-        if (report.gps) {
-          lines.push(`*Koordinat GPS:* ${report.gps}`);
-          const parsed = parseCoordsFromText(report.gps);
-          if (parsed) {
-            lines.push(`*Google Maps:* https://www.google.com/maps?q=${parsed.lat},${parsed.lng}`);
-          }
-        }
         if (Array.isArray(report.customFields) && report.customFields.length > 0) {
           lines.push('------------------------');
           report.customFields.forEach((c) => {
@@ -2173,12 +2161,6 @@
               row.innerHTML = `<div class="kv-key">${escapeHtml(f.label)}</div><div class="kv-val">${escapeHtml(fieldValue(f, raw))}</div>`;
               kv.appendChild(row);
             });
-            if (r.gps) {
-              const row = document.createElement('div');
-              row.className = 'kv-row';
-              row.innerHTML = `<div class="kv-key">Koordinat GPS</div><div class="kv-val">${escapeHtml(r.gps)}</div>`;
-              kv.appendChild(row);
-            }
             (r.customFields || []).forEach((c) => {
               const row = document.createElement('div');
               row.className = 'kv-row';
@@ -2218,7 +2200,7 @@
             const table = document.createElement('table');
 
             const thead = document.createElement('thead');
-            thead.innerHTML = `<tr>${state.user?.role === 'admin' ? '<th class="no-print">Pilih</th>' : ''}<th>Lokasi / Alamat</th>${meta.fields.map((f) => `<th>${escapeHtml(f.label)}</th>`).join('')}<th>GPS</th><th>Foto</th><th class="no-print">Aksi</th></tr>`;
+            thead.innerHTML = `<tr>${state.user?.role === 'admin' ? '<th class="no-print">Pilih</th>' : ''}<th>Lokasi / Alamat</th>${meta.fields.map((f) => `<th>${escapeHtml(f.label)}</th>`).join('')}<th>Foto</th><th class="no-print">Aksi</th></tr>`;
             table.appendChild(thead);
 
             const tbody = document.createElement('tbody');
@@ -2230,7 +2212,7 @@
                   const raw = reportFieldRaw(r, f) || '-';
                   return `<td>${escapeHtml(fieldValue(f, raw))}</td>`;
                 }).join('') +
-                `<td>${escapeHtml(r.gps || '-')}</td><td>${(r.photos || []).length} foto</td>`;
+                `<td>${(r.photos || []).length} foto</td>`;
 
               const tdAct = document.createElement('td');
               tdAct.className = 'no-print';
@@ -2400,7 +2382,7 @@
         const skip = ['Sheet', 'Nomor Excel'];
         const extras = [...new Set(reports.flatMap((r) => (r.customFields || []).map((c) => c.label || 'Info')))]
           .filter((label) => !skip.includes(label));
-        const header = ['No', ...fields.map((f) => (f.group ? `${f.group} - ${f.label}` : f.label)), ...extras, 'Koordinat GPS', 'Jumlah Foto', 'Dibuat', 'Dibuat Oleh', 'ID Laporan'];
+        const header = ['No', ...fields.map((f) => (f.group ? `${f.group} - ${f.label}` : f.label)), ...extras, 'Jumlah Foto', 'Dibuat', 'Dibuat Oleh', 'ID Laporan'];
         const rows = reports.map((r, index) => [
           index + 1,
           ...fields.map((f) => {
@@ -2411,7 +2393,6 @@
             return value.slice(0, 32000);
           }),
           ...extras.map((label) => (r.customFields || []).filter((c) => (c.label || 'Info') === label).map((c) => c.value).join(', ')),
-          r.gps || '',
           (r.photos || []).length,
           formatDateTimeDisplay(r.createdAt),
           r.owner || '',
@@ -3022,11 +3003,6 @@
           if (f.type === 'time' && /^\d{1,2}:\d{2}$/.test(value)) value = `${value.replace(':', '.')} WIB`;
           rows.push([(report.category === 'psb' && psbLabels[f.name]) || f.label, String(value)]);
         });
-        if (report.gps) {
-          rows.push(['Koordinat GPS', report.gps]);
-          const p = parseCoordsFromText(report.gps);
-          if (p) rows.push(['Google Maps', `https://www.google.com/maps?q=${p.lat},${p.lng}`]);
-        }
         (report.customFields || []).forEach((c) => rows.push([c.label || 'Info', c.value || '-']));
         return rows;
       }
