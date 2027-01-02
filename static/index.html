@@ -1971,8 +1971,8 @@
           <!-- Fields Dinamis -->
           <div id="dynamicFields" style="display:flex;flex-direction:column;gap:15px;"></div>
 
-          <!-- Widget GPS Bersama (Canggih & Ramah Preview) -->
-          <div class="field-row">
+          <!-- Widget GPS disembunyikan; elemennya tetap ada agar data lama tidak terhapus -->
+          <div class="field-row hidden">
             <label for="gpsInput" class="field-label">Koordinat GPS</label>
             <div class="input-with-btn">
               <input
@@ -2273,8 +2273,8 @@
 
   <script src="xlsx.full.min.js"></script>
   <script src="cctv-template.js"></script>
-  <script src="app.js?v=15"></script>
-  <script src="admin.js?v=19"></script>
+  <script src="app.js?v=16"></script>
+  <script src="admin.js?v=20"></script>
   <script>
     // Kartu teknisi memakai fungsi yang sama dengan ikon di header
     document.getElementById('techOpenArchive').addEventListener('click', () => document.getElementById('navDev').click());
