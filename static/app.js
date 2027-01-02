@@ -933,6 +933,32 @@
         return data;
       }
 
+      // Foto disimpan di Supabase Storage; laporan hanya menyimpan link bertanda tangan (berlaku 10 tahun)
+      async function uploadPhotos(photos, reportId) {
+        const out = [];
+        for (const photo of photos || []) {
+          if (!String(photo.dataUrl).startsWith('data:')) { out.push(photo); continue; }
+          try {
+            const session = await getValidAuthSession();
+            const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` };
+            const path = `${encodeURIComponent(reportId)}/${encodeURIComponent(photo.id || generateId())}.jpg`;
+            const blob = await (await fetch(photo.dataUrl)).blob();
+            const up = await fetch(`${SUPABASE_URL}/storage/v1/object/foto/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'image/jpeg' }, body: blob });
+            const upError = up.ok ? '' : await up.text();
+            if (upError && !/exists|Duplicate/i.test(upError)) throw new Error(upError);
+            const sign = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/foto/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 315360000 }) });
+            const { signedURL } = await sign.json();
+            if (!signedURL) throw new Error('Link foto gagal dibuat.');
+            out.push({ ...photo, path, dataUrl: `${SUPABASE_URL}/storage/v1${signedURL}` });
+          } catch (error) {
+            // Kalau unggah gagal, foto tetap disimpan di laporan supaya tidak hilang
+            console.error(error);
+            out.push(photo);
+          }
+        }
+        return out;
+      }
+
       async function secureCloudApi(method, url, body) {
         if (url === 'me') {
           const session = await getValidAuthSession();
@@ -1022,6 +1048,7 @@
     throw new Error('Sesi akun tidak valid. Silakan login ulang.');
   }
 
+  saved.photos = await uploadPhotos(saved.photos, saved.id);
   await cloudRequest('reports', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
@@ -1095,6 +1122,7 @@
     owner: existing.report.owner || state.user?.name || 'Pengguna'
   };
 
+  saved.photos = await uploadPhotos(saved.photos, id);
   await cloudRequest(`reports?${filter}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=minimal' },
@@ -1882,7 +1910,7 @@
             const img = new Image();
             img.onerror = () => reject(new Error('Gagal memuat gambar'));
             img.onload = () => {
-              const maxW = 1280;
+              const maxW = 1000;
               let w = img.naturalWidth || img.width;
               let h = img.naturalHeight || img.height;
               if (h > 1920) { w = Math.round((w * 1920) / h); h = 1920; }
@@ -3080,6 +3108,7 @@
       function loadJpeg(dataUrl) {
         return new Promise((resolve) => {
           const img = new Image();
+          img.crossOrigin = 'anonymous'; // agar foto dari Storage bisa masuk PDF
           img.onerror = () => resolve(null);
           img.onload = () => {
             try {
