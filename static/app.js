@@ -1007,22 +1007,35 @@
           }
           return reports;
         }
-        if (url === 'reports' && method === 'POST') {
-          const now = new Date().toISOString();
-          const saved = {
-            ...stripSecretFields(body),
-            id: body.id || generateId(),
-            createdAt: body.createdAt || now,
-            updatedAt: now,
-            owner: state.user?.name || 'Pengguna'
-          };
-          await cloudRequest('reports', {
-            method: 'POST',
-            headers: { Prefer: 'return=minimal' },
-            body: { id: saved.id, category: saved.category, report: saved }
-          });
-          window.bnOnSaved?.(saved, showToast);
-          return saved;
+       if (url === 'reports' && method === 'POST') {
+  const now = new Date().toISOString();
+
+  const saved = {
+    ...stripSecretFields(body),
+    id: body.id || generateId(),
+    createdAt: body.createdAt || now,
+    updatedAt: now,
+    owner: state.user?.name || 'Pengguna'
+  };
+
+  if (!state.user?.id) {
+    throw new Error('Sesi akun tidak valid. Silakan login ulang.');
+  }
+
+  await cloudRequest('reports', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      id: saved.id,
+      category: saved.category,
+      report: saved,
+      created_by: state.user.id
+    }
+  });
+
+  window.bnOnSaved?.(saved, showToast);
+  return saved;
+}
         }
         if (url === 'reports/batch' && method === 'POST') {
           const reports = Array.isArray(body.reports) ? body.reports : [];
@@ -1043,27 +1056,60 @@
           const id = decodeURIComponent(url.slice('reports/'.length));
           const filter = `id=eq.${encodeURIComponent(id)}`;
           if (method === 'DELETE') {
-            await cloudRequest(`reports?${filter}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-            return {};
+  if (state.user?.role !== 'admin') {
+    throw new Error('Hanya admin yang boleh menghapus laporan.');
+  }
+  await cloudRequest(`reports?${filter}`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' }
+  });
+
+  return {};
+}
           }
           if (method === 'PUT') {
-            const rows = await cloudRequest(`reports?select=report&${filter}&limit=1`);
-            if (!rows.length) throw new Error('Laporan tidak ditemukan atau akses ditolak.');
-            const now = new Date().toISOString();
-            const saved = {
-              ...stripSecretFields(body),
-              id,
-              createdAt: rows[0].report.createdAt || now,
-              updatedAt: now,
-              owner: rows[0].report.owner || state.user?.name || 'Pengguna'
-            };
-            await cloudRequest(`reports?${filter}`, {
-              method: 'PATCH',
-              headers: { Prefer: 'return=minimal' },
-              body: { category: saved.category, report: saved, updated_at: now }
-            });
-            window.bnOnSaved?.(saved, showToast);
-            return saved;
+  const rows = await cloudRequest(
+    `reports?select=report,created_by&${filter}&limit=1`
+  );
+
+  if (!rows.length) {
+    throw new Error('Laporan tidak ditemukan atau akses ditolak.');
+  }
+
+  const existing = rows[0];
+
+  if (
+    state.user?.role !== 'admin' &&
+    existing.created_by !== state.user?.id
+  ) {
+    throw new Error(
+      'Kamu hanya bisa mengedit laporan yang dibuat oleh akunmu sendiri.'
+    );
+  }
+
+  const now = new Date().toISOString();
+
+  const saved = {
+    ...stripSecretFields(body),
+    id,
+    createdAt: existing.report.createdAt || now,
+    updatedAt: now,
+    owner: existing.report.owner || state.user?.name || 'Pengguna'
+  };
+
+  await cloudRequest(`reports?${filter}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: {
+      category: saved.category,
+      report: saved,
+      updated_at: now
+    }
+  });
+
+  window.bnOnSaved?.(saved, showToast);
+  return saved;
+}
           }
         }
         throw new Error('Permintaan tidak didukung.');
